@@ -264,7 +264,7 @@ sub env  { defined( $ENV{ $_[0] } ) ? $ENV{ $_[0] } : undef; }
 sub exit { exit 0 }
 
 sub readindex {
-    local ( *var, *msec ) = @_;
+    local ( *var, *msec, *result_order ) = @_;
     local ($localportsdb) = "$portsDatabaseHeadDir/$ports_database";
     local ( @tmp, @s );
 
@@ -278,6 +278,7 @@ sub readindex {
         chomp;
 
         @tmp            = split(/\|/);
+        push @result_order, $tmp[0];
         $var{"$tmp[0]"} = $_;
         @s              = split( /\s+/, $tmp[6] );
         foreach (@s) {
@@ -604,7 +605,7 @@ sub search_ports {
     local (@a) = ();
     local ( $key, $name, $text );
 
-    foreach $key ( sort keys %today ) {
+    foreach $key ( @result_order ) {
         next if $today{$key} !~ /$query/oi;
         next if $counter >= $max;
 
@@ -957,7 +958,7 @@ if ($query) {
         $counter = &package_links( $q, $pkg_filter );
     }
     else {
-        &readindex( *today, *msec );
+        &readindex( *today, *msec, *result_order );
         &search_ports;
     }
 }
