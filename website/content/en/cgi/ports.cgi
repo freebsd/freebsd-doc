@@ -62,6 +62,9 @@ div#content { padding-top: 0.4em; }
 
 .dependencies { margin-top: 0.5em; }
 
+/* for ports without dependencies */
+dl > dd { margin-bottom: 1em; }
+
 @media screen and (orientation: portrait) and (max-width: 950px) {
 }
 
