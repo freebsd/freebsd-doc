@@ -600,9 +600,11 @@ EOF
             my $flag = 0;
             foreach my $k ( sort keys %{ $hash->{$key} } ) {
                 print " - " if $flag++;
+                my $k_label = $k;
+                $k_label =~ s/^://; $k_label =~ s/:$//; $k_label =~ s/:/\./;
                 print qq[<a title="counter=], $hash->{$key}->{$k},
                   qq[" href="?stype=pkg&amp;query=], encode_url($q),
-                  qq[&amp;pkg_filter=], encode_url($k), qq[">], escapeHTML($k),
+                  qq[&amp;pkg_filter=], encode_url($k), qq[">], escapeHTML($k_label),
                   "</a>\n";
             }
             print "<br>\n";
