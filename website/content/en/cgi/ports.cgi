@@ -469,7 +469,7 @@ sub package_links {
 
     binmode( PKG_IN, ":bytes" );
 
-    my $hash;
+    my $hash = {};
     my $counter = 0;
     while (<PKG_IN>) {
         chomp;
@@ -494,15 +494,15 @@ sub package_links {
         }
 
         if ( $. == 1 ) {
-            print qq[<h3>$perl->{"name"}: ], escapeHTML( $perl->{"comment"} ),
+            print qq[<h3>], escapeHTML($perl->{"name"}), qq[: ], escapeHTML( $perl->{"comment"} ),
               qq[</h3>\n];
 
             my $maintainer = $perl->{"maintainer"};
             $maintainer = &check_freebsd_mailing_list($maintainer)
               if $enable_check_freebsd_mailing_list;
-            print qq[Maintainer: $maintainer<br>\n];
+            print qq[Maintainer: ], escapeHTML($maintainer), qq[<br>\n];
 
-            print qq[Homepage: <a href="], $perl->{"www"},
+            print qq[Homepage: <a href="], escapeHTML($perl->{"www"}),
               qq[">] . $perl->{"www"} . "</a><br>\n";
 
             print qq[Git: <a href="$remotePrefixRepo/tree/]
@@ -661,7 +661,7 @@ sub forms {
 
     print qq{
 <form id="ports" method="get" action="$script_name">
-<input name="query" id="query" value="$query" type="text" autocapitalize="none" />
+<input name="query" id="query" value="@{[ &escapeHTML($query) ]}" type="text" autocapitalize="none" />
 <input type="submit" value="Search" /><br>
 <select name="stype">
 };
