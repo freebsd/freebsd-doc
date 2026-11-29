@@ -595,8 +595,8 @@ EOF
             foreach my $k ( sort keys %{ $hash->{$key} } ) {
                 print " - " if $flag++;
                 print qq[<a title="counter=], $hash->{$key}->{$k},
-                  qq[" href="?stype=pkg&amp;query=], escapeHTML($q),
-                  qq[&amp;pkg_filter=], escapeHTML($k), qq[">], escapeHTML($k),
+                  qq[" href="?stype=pkg&amp;query=], encode_url($q),
+                  qq[&amp;pkg_filter=], encode_url($k), qq[">], escapeHTML($k),
                   "</a>\n";
             }
             print "<br>\n";
@@ -604,10 +604,9 @@ EOF
 
         if ( $filter ne "" ) {
             print escapeHTML(">>>"), qq[ <a href="?stype=pkg&amp;query=],
-              escapeHTML($q),
+              encode_url($q),
               qq[">reset filter</a> ], escapeHTML("<<<"), "\n";
         }
-
     }
 
     return $counter;
