@@ -595,8 +595,16 @@ qq{ <th onclick="sort_table(2)" title="click to sort asc/desc by build time">Bui
 <br>
 EOF
 
+        my %filter_label = (
+            'arch'          => 'Architecture',
+            'release_major' => 'Release',
+            'release_minor' => 'Minor release',
+            'snapshot'      => 'Branch',
+            'version'       => 'Version',
+        );
+
         foreach my $key ( sort keys %$hash ) {
-            print "<b>", escapeHTML($key), "</b>: \n";
+            print "<b>", escapeHTML(exists $filter_label{$key} ? $filter_label{$key} : $key), ":</b>\n";
             my $flag = 0;
             foreach my $k ( sort keys %{ $hash->{$key} } ) {
                 print " - " if $flag++;
@@ -998,7 +1006,8 @@ EOF
 
 if ($counter) {
     print "</dl>\n" if $stype ne 'pkg';
-    my $counter_message = "$counter result";
+    my $search_type = $stype ne 'pkg' ? "port" : "package";
+    my $counter_message = "$counter $search_type";
     $counter_message .= "s" if $counter > 1;
     if ( $counter >= $max ) {
         $counter_message .= " (max hit limit reached)";
