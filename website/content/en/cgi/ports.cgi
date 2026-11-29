@@ -420,7 +420,7 @@ sub out {
 
             push @list, ", " if $flag;
             $flag++;
-            push @list,  qq{<a href="$script_name?query=%5E$_&amp;stype=name">$_</a>};
+            push @list,  qq{<a href="?query=%5E$_&amp;stype=name">$_</a>};
         }
         my $open = $flag <= 32 ? " open" : "";
         print qq{<details class="dependencies"$open>\n};
