@@ -381,8 +381,8 @@ sub out {
 
     print qq[<a href="$descfile">Description</a>\n];
 
-    print qq[<b>:</b> <a href="$l">Commit Log</a>\n];
-    print qq[<b>:</b> <a href="?stype=pkg&amp;query=], &encode_url($port_path),
+    print qq[ - <a href="$l">Commit Log</a>\n];
+    print qq[ - <a href="?stype=pkg&amp;query=], &encode_url($port_path),
       qq[">Packages</a>\n]
       if $enable_packages_link;
 
@@ -397,9 +397,9 @@ sub out {
 
     local (@s) = split( /\s+/, $sections );
     if ( $#s > 0 ) {
-        print qq{<i>Also listed in:</i> };
+        print qq{<i>Also listed in:</i>};
         foreach (@s) {
-            print qq{$_ } if $_ ne $out_sec;
+            print qq{ $_} if $_ ne $out_sec;
         }
         print "<br>\n";
     }
@@ -425,12 +425,7 @@ sub out {
         print qq{</details>\n};
     }
 
-    print qq[</dd>];
-
-    # XXX: should be done in a CSS
-    print qq[<dd>&nbsp;</dd>];
-    print qq[\n\n];
-
+    print qq[</dd>\n];
 }
 
 sub format_bytes {
