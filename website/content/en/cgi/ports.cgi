@@ -195,6 +195,9 @@ sub init_variables {
     # the URL if you click at the E-Mail address (see below)
     $mailtoURL = "mailto:$mailto" if !$mailtoURL;
 
+    # mailto link or plain e-mail address
+    $mailto_enable = 0;
+
     # security
     $ENV{'PATH'} = '/bin:/usr/bin';
 }
@@ -392,12 +395,19 @@ sub out {
 
     print qq[<br>\n];
 
-    print qq{<i>Maintained by:</i> <a href="mailto:$email}
+    print qq{<i>Maintained by:</i> };
+
+    if ($mailto_enable) {
+      print qq{<a href="mailto:$email}
       . (
         $mailtoAdvanced
         ? qq{?subject=FreeBSD%20Port:%20} . &encode_url($version) . ($email ne $mailtoList ? qq{&amp;cc=$mailtoList} : "")
         : ''
-      ) . qq{">$email</a><br>\n};
+      ) . qq{">$email</a>\n};
+    } else {
+      print &escapeHTML($email);
+    }
+    print qq{<br>\n};
 
     local (@s) = split( /\s+/, $sections );
     if ( $#s > 0 ) {
