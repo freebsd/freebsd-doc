@@ -57,13 +57,19 @@ a:hover { text-decoration:underline; }
 table, th, td { border: 1px solid black; border-collapse: collapse; }
 th, td { padding-left: 0.5em; padding-right: 0.5em; }
 
-h3 { border-bottom: thin solid black; max-width: 42em; padding-top: .2em; }
+h3 { border-bottom: thin solid black; max-width: 42em; padding-top: .2em; margin-top: 1.5em; margin-bottom: .5em; padding-top: 0; }
+h3:first-child { margin-top: 0; }
+h3 { border-bottom: thin solid currentColor; }
 div#content { padding-top: 0.4em; }
 
 .dependencies { margin-top: 0.5em; }
 
 /* for ports without dependencies */
 dl > dd { margin-bottom: 1em; }
+
+#pkg-result { margin-top: .5em; }
+table, th, td { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-collapse: collapse; }
+pre { margin-bottom: .5em; margin-top: .75em; }
 
 @media screen and (orientation: portrait) and (max-width: 950px) {
 }
