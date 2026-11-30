@@ -51,13 +51,13 @@ span.footer_links { font-size: small; }
 span.space { font-size: xx-small; }
 
 p#section_links, div#footer { max-width: 50em; }
-hr { margin-left: 0em; margin-top: .4em; max-width: 50em; }
+hr { margin-left: 0em; margin-top: .4em; max-width: 50rem; }
 a:link  { text-decoration:none; }
 a:hover { text-decoration:underline; }
 table, th, td { border: 1px solid black; border-collapse: collapse; }
 th, td { padding-left: 0.5em; padding-right: 0.5em; }
 
-h3 { border-bottom: thin solid currentColor; max-width: 42em; padding-top: 0; margin-top: 1.5em; margin-bottom: .5em; }
+h3 { border-bottom: thin solid currentColor; max-width: 50rem; padding-top: 0; margin-top: 1.5em; margin-bottom: .5em; }
 h3:first-child { margin-top: 0; }
 hr + h3 { margin-top: .5em; }
 div#content { padding-top: 0.4em; }
