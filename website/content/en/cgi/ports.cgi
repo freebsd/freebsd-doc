@@ -57,9 +57,9 @@ a:hover { text-decoration:underline; }
 table, th, td { border: 1px solid black; border-collapse: collapse; }
 th, td { padding-left: 0.5em; padding-right: 0.5em; }
 
-h3 { border-bottom: thin solid black; max-width: 42em; padding-top: .2em; margin-top: 1.5em; margin-bottom: .5em; padding-top: 0; }
+h3 { border-bottom: thin solid currentColor; max-width: 42em; padding-top: 0; margin-top: 1.5em; margin-bottom: .5em; }
 h3:first-child { margin-top: 0; }
-h3 { border-bottom: thin solid currentColor; }
+hr + h3 { margin-top: .5em; }
 div#content { padding-top: 0.4em; }
 p#nothing_found { font-size: large; }
 
