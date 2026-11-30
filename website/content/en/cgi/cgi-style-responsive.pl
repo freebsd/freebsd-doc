@@ -348,8 +348,8 @@ tr, td {
   <link rel="stylesheet" href="$hsty_base/styles/main.min.css">
   <link rel="stylesheet" href="$hsty_base/css/font-awesome-min.css">
 
-  <meta property="og:title" content="  " >
-  <meta property="og:description" content="  " >
+  <meta property="og:title" content="$title" >
+  <meta property="og:description" content="$title | FreeBSD.org" >
   <meta property="og:type" content="website">
   <meta property="og:image" content="$hsty_base/favicon.ico">
   <meta property="og:image:alt" content="FreeBSD Logo">
