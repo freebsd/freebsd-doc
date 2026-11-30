@@ -38,40 +38,37 @@ require "./cgi-style-responsive.pl";
 
 our $t_style = <<'EOF';
 <style type="text/css">
-form#ports > input[name='query'] { text-align: center; }
-form#ports > input[name='query'] { width: 19em; }
-
+form#ports > input[name='query'] { text-align: center; width: 19em; }
 form#ports > input, form#ports > button, form#ports > select { margin-left: 0.2em; }
 form#ports > input, form#ports > button                      { font-size: large; margin-top: 0.8em; }
-form#ports > button { margin-top: .8em; }
 form#ports > select { margin-top: .8em; font-size: 100%; }
 form#ports { padding-bottom: .7em; }
 
-span.footer_links { font-size: small; }
-span.space { font-size: xx-small; }
-
-p#section_links, div#footer { max-width: 50em; }
 hr { margin-left: 0em; margin-top: .4em; max-width: 50rem; }
 a:link  { text-decoration:none; }
 a:hover { text-decoration:underline; }
-table, th, td { border: 1px solid black; border-collapse: collapse; }
-th, td { padding-left: 0.5em; padding-right: 0.5em; }
 
 h3 { border-bottom: thin solid currentColor; max-width: 50rem; padding-top: 0; margin-top: 1.5em; margin-bottom: .5em; }
 h3:first-child { margin-top: 0; }
 hr + h3 { margin-top: .5em; }
+
 div#content { padding-top: 0.4em; }
-p#nothing_found { font-size: large; }
 
 .dependencies { margin-top: 0.5em; }
 details.dependencies a { white-space: nowrap; }
-
 /* for ports without dependencies */
 dl > dd { margin-bottom: 1em; }
 
-#pkg-result { margin-top: .5em; }
-table, th, td { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-collapse: collapse; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
+th, td { padding-left: 0.5em; padding-right: 0.5em; }
+
 pre { margin-bottom: .5em; margin-top: .75em; }
+
+#pkg-result { margin-top: .5em; }
+p#nothing_found { font-size: large; }
+
+span.footer_links { font-size: small; }
 
 @media screen and (orientation: portrait) and (max-width: 950px) {
 }
