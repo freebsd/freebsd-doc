@@ -804,8 +804,8 @@ For other FreeBSD release indexes, see the full <a href="https://download.FreeBS
     </tr>
     <tr>
       <td><strong>Package Name</strong></td>
-      <td>The name of a port or distribution</td>
-      <td><code>neovim</code></td>
+      <td>The package name</td>
+      <td><code>neovim-0.11</code></td>
     </tr>
     <tr>
       <td><strong>Description</strong></td>
@@ -819,17 +819,19 @@ For other FreeBSD release indexes, see the full <a href="https://download.FreeBS
     </tr>
     <tr>
       <td><strong>Dependencies</strong></td>
-      <td>Ports that <em>depend on</em> the given port (not the other way around)</td>
+      <td>Ports that <em>depend on</em> the given port.
+          This is the reverse of the Dependencies list shown for each port</td>
       <td><code>vim-tiny</code></td>
     </tr>
   </tbody>
 </table>
 
 <p>
-Note: search is substring-based; wildcards and regular expressions are not supported.
+Note: search is substring-based. Use <code>^</code> to match the
+start of a name, e.g. <code>^vim</code>.
 </p>
 
-<h2>External Links</h2>
+<h2>Result Links</h2>
 
 <p>
 Each port listed in the search results includes three links to the
@@ -852,7 +854,7 @@ FreeBSD ports Git repository and package builder, described below.
 <li>Handbook: <a href="https://docs.FreeBSD.org/en/books/handbook/ports/#ports-using">Using the Ports Collection</a></li>
 <li><a href="https://man.FreeBSD.org/cgi/man.cgi?manpath=freebsd-ports">Ports manual pages</a></li>
 <li><a href="https://forums.FreeBSD.org/categories/ports-and-packages.21/">FreeBSD Forums: Ports and Packages</a></li>
-<li><a href="https://www.freshports.org/">FreshPorts -- The Place For Ports - Most recent commits</a></li>
+<li><a href="https://www.freshports.org/">FreshPorts: recent commits</a></li>
 </ul>
 
 <h2>Questions</h2>
