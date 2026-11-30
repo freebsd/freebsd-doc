@@ -64,6 +64,7 @@ div#content { padding-top: 0.4em; }
 p#nothing_found { font-size: large; }
 
 .dependencies { margin-top: 0.5em; }
+details.dependencies a { white-space: nowrap; }
 
 /* for ports without dependencies */
 dl > dd { margin-bottom: 1em; }
