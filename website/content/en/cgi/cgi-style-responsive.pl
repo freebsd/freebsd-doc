@@ -356,16 +356,6 @@ tr, td {
   <meta property="og:locale" content="en" >
   <meta property="og:url" content="https://www.freebsd.org/">
   <meta property="og:site_name" content="The FreeBSD Project">
-  <script type="application/ld+json">
-    {
-      "\@context": "http://schema.org",
-      "\@type": "Article",
-      "url": "https:\/\/www.freebsd.org\/",
-      "name": "The FreeBSD Project",
-      "headline": "The FreeBSD Project",
-      "description": ""
-    }
-  </script>
   
   <script defer src="$hsty_base/js/theme-chooser.min.js"></script>
   $csshack
