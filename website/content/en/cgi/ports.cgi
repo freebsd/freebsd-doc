@@ -61,6 +61,7 @@ h3 { border-bottom: thin solid black; max-width: 42em; padding-top: .2em; margin
 h3:first-child { margin-top: 0; }
 h3 { border-bottom: thin solid currentColor; }
 div#content { padding-top: 0.4em; }
+p#nothing_found { font-size: large; }
 
 .dependencies { margin-top: 0.5em; }
 
@@ -993,12 +994,16 @@ if ($query) {
 
 if ( !$counter ) {
     print <<EOF;
-<p>
+
+<span id="error_message">
+<p id="nothing_found">
 Sorry, nothing found.
-<p>
+<p id="new_search">
 You can start a <a href="$script_name">new search</a> or look for other
 <a href="https://www.FreeBSD.org/search/">FreeBSD Search Services</a>.
 </p>
+</span>
+
 <hr>
 @{[ &footer_links ]}
 EOF
@@ -1014,7 +1019,7 @@ if ($counter) {
         warn "$counter_message: query=$query stype=$stype section=$section\n"
           if $debug >= 1;
     }
-    print "<p>\n$counter_message\n</p>\n";
+    print qq[\n<p id="counter_message">$counter_message</p>\n\n];
     print &footer_links;
 }
 
