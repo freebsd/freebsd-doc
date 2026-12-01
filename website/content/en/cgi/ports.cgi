@@ -477,7 +477,12 @@ sub package_links {
         my $rel_minor = "$1/$2";
         my $snapshot  = $2;
         my $path      = "$1/$2";
-        my $perl      = decode_json($3);
+        my $perl      = eval { decode_json($3) };
+
+        if ( ref($perl) ne 'HASH' ) {
+            warn "pkg-search: cannot parse JSON in $path: ", $@ || "not a JSON object\n";
+            next;
+        }
 
         $arch =~ s,.*%3A,,;
         if ( $rel_major =~ /^FreeBSD%3A(\d+)%3A/ ) {
