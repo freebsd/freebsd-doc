@@ -641,7 +641,7 @@ sub search_ports {
         $text = $a[3];                         #$text =~ s/(\W)/\\$1/g;
 
         if ( $section ne "all" ) {
-            next if $a[6] !~ /\b$section\b/;
+            next if $a[6] !~ /\b\Q$section\E\b/;
         }
 
         #warn "$stype:$query: $name $text\n";
@@ -759,9 +759,9 @@ sub check_input {
         }
     }
 
-    $max = int($max);
+    my $old_max = int($max);
+    $max = ($max =~ /^(\d{1,4})\z/) ? $1 : 0;
     if ( $max <= 0 || $max > $max_hits ) {
-        my $old_max = $max;
         $max = $enable_packages_link
           && $stype eq 'pkg' ? $max_hits_pkg : $max_hits_default;
         warn "reset max=$old_max to $max\n";
@@ -945,6 +945,7 @@ if ($query) {
 
 # get all categories
 @sec = &readcoll;
+$section = 'all' unless grep { $_ eq $section } @sec;
 
 # mailing list aliases
 %lists = map { $_ => 1 }
