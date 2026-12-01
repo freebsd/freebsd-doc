@@ -231,8 +231,8 @@ sub last_update_message {
 sub dec {
     local ($_) = @_;
 
-    s/\+/ /g;                        # '+'   -> space
-    s/%(..)/pack("c",hex($1))/ge;    # '%ab' -> char ab
+    s/\+/ /g;                                     # '+'   -> space
+    s/%([\da-fA-F]{2})/pack('C', hex($1))/ge;     # '%ab' -> char ab
 
     return ($_);
 }
@@ -240,15 +240,9 @@ sub dec {
 sub decode_form {
     local ( $form, *data ) = @_;
 
-    foreach my $line ( split( /&/, $form ) ) {
+    foreach my $line ( split( /&/, $form // "" ) ) {
         my ( $key, $val ) = split( /=/, $line, 2 );
-        $val = "" if !defined $val;
-
-        $val =~ s/\+/ /g;                                 # + -> space
-        $key =~ s/\+/ /g;                                 # + -> space
-        $val =~ s/%([\da-f]{1,2})/pack(C,hex($1))/eig;    # undo % escapes
-        $key =~ s/%([\da-f]{1,2})/pack(C,hex($1))/eig;    # undo % escapes
-        $data{$key} = $val;
+        $data{ &dec($key) } = &dec( $val // "" );
     }
 }
 
@@ -931,7 +925,7 @@ if ( $stype eq "help" ) {
 # allow `/ports.cgi?netscape' where 'netscape' is the query port to search
 # this make links to this script shorter
 if ( !$query && $query_string =~ /^([^=&]+)$/ ) {
-    $query = $1;
+    $query = &dec($1);
 }
 
 if ($query) {
