@@ -205,6 +205,7 @@ sub init_variables {
 
     # security
     $ENV{'PATH'} = '/bin:/usr/bin';
+    delete @ENV{qw(IFS CDPATH ENV BASH_ENV)}
 }
 
 # return the date of the last ports database update
