@@ -107,11 +107,11 @@ document.addEventListener('DOMContentLoaded', input_autofocus_at_end);
 EOF
 
 my $no_javascript_warning = <<'EOF';
-<span id="noscript">
+<div id="noscript">
 <noscript>
 <p>Please enable JavaScript in your browser for sorting columns. Thanks!</p>
 </noscript>
-</span>
+</div>
 EOF
 
 my $pkg_javascript = <<'EOF';
@@ -993,14 +993,14 @@ if ($query) {
 if ( !$counter ) {
     print <<EOF;
 
-<span id="error_message">
+<div id="error_message">
 <p id="nothing_found">
 Sorry, nothing found.
 <p id="new_search">
 You can start a <a href="$script_name">new search</a> or look for other
 <a href="https://www.FreeBSD.org/search/">FreeBSD Search Services</a>.
 </p>
-</span>
+</div>
 
 <hr>
 @{[ &footer_links ]}
