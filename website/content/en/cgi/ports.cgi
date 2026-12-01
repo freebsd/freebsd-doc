@@ -303,23 +303,20 @@ sub readindex {
 sub readcoll {
 
     local ( @a, @b, %key );
-    local ($file)         = '../ports/categories';
+
+    # awk -F'|' '{ print $7 }' INDEX-15 | tr ' ' '\n' | sort -u > categories
+    local ($file)         = "$portsDatabaseHeadDir/categories";
     local ($localportsdb) = "$portsDatabaseHeadDir/$ports_database";
 
-    if ( -r $file && open( C, $file ) ) {
+    if ( -r $file && -s $file && open( C, $file ) ) {
         while (<C>) {
             chomp;
-
-            if (/^\s*([^,]+),\s*"([^"]+)",\s*([A-Z]+)/) {
-                @b = split( /\s+/, $1 );
-                foreach (@b) {
-                    if ( !defined( $key{$_} ) ) {
-                        $key{$_} = 1;
-                    }
-                }
+            if ( !defined( $key{$_} ) ) {
+                $key{$_} = 1;
             }
         }
     }
+
     else {
         if ( -r $localportsdb ) {
             open( C, $localportsdb ) || do {
