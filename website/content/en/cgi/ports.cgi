@@ -91,7 +91,7 @@ span.footer_links { font-size: small; }
 
 <script>
 function input_autofocus_at_end () {
-  const input = document.querySelector('#query'); 
+  const input = document.querySelector('#query');
   if (input) {
     // XXX: don't auto-open keyboard on Android
     input.setAttribute('readonly', 'readonly');
@@ -109,7 +109,7 @@ EOF
 my $no_javascript_warning = <<'EOF';
 <div id="noscript">
 <noscript>
-<p>Please enable JavaScript in your browser for sorting columns. Thanks!</p>
+<p>Please enable JavaScript in your browser to sort columns. Thanks!</p>
 </noscript>
 </div>
 EOF
@@ -145,13 +145,13 @@ function sort_table(column_index) {
     rows.forEach(row => tbody.appendChild(row));
 }
 
-// always sort by release
+// initially sort by release
 document.addEventListener("DOMContentLoaded", function() { sort_table(0) });
 </script>
 
 EOF
 
-# No unlimited result set. A HTML page with 1000 results can be 10MB big.
+# No unlimited result set. An HTML page with 1000 results can be 10MB big.
 my $max_hits         = 1000;
 my $max_hits_default = 250;
 my $max_hits_pkg     = 400;
@@ -182,7 +182,7 @@ sub init_variables {
         $ports_database = 'INDEX';
     }
 
-    # URL of ports tree for browsing
+    # path prefix of the ports tree for browsing
     $remotePrefixFtp = 'ports';
 
     # Web interface for the Ports tree
@@ -191,13 +191,13 @@ sub init_variables {
     # visible E-Mail address, plain text
     $mailto = 'www@FreeBSD.org';
 
-    # Mailinglist for FreeBSD Ports
+    # mailing list for FreeBSD ports
     $mailtoList = 'freebsd-ports@FreeBSD.org';
 
     # use mailto:email?subject
     $mailtoAdvanced = 'yes';
 
-    # the URL if you click at the E-Mail address (see below)
+    # the URL if you click on the e-mail address (see below)
     $mailtoURL = "mailto:$mailto" if !$mailtoURL;
 
     # mailto link or plain e-mail address
@@ -293,7 +293,7 @@ sub readindex {
     close C;
 }
 
-# extract sub collections
+# extract categories
 sub readcoll {
 
     local ( @a, @b, %key );
@@ -447,7 +447,7 @@ sub format_bytes {
     return sprintf "%.1f TB", $s;
 }
 
-# search and output
+# search packages and output
 sub package_links {
     my $q      = shift;
     my $filter = shift;
@@ -742,9 +742,9 @@ sub check_input {
           )
         {
             print
-"unknown search type, use `all', `text', `name', 'requires', or `maintainer'\n";
+"unknown search type, use `all', `text', `name', `requires', `maintainer', or `pkg'\n";
             warn "unknown search type ``", escapeHTML($stype),
-              "'', use `all', `text', `name', 'requires', or `maintainer'\n"
+              "'', use `all', `text', `name', `requires', `maintainer', or `pkg'\n"
               if $debug >= 1;
             &exit(0);
         }
@@ -770,7 +770,7 @@ Use the search types below to find a port.
 </p>
 
 <p>
-@{[ &last_update_message ]} - refreshed automatically every two hours from 
+@{[ &last_update_message ]} - refreshed automatically every two hours from
 <a href="https://download.FreeBSD.org/ports/index/$ports_database.xz">$ports_database</a>.
 For other FreeBSD release indexes, see the full <a href="https://download.FreeBSD.org/ports/index/">index listing</a>.
 </p>
@@ -792,7 +792,7 @@ For other FreeBSD release indexes, see the full <a href="https://download.FreeBS
     </tr>
     <tr>
       <td><strong>Package Name</strong></td>
-      <td>The package name</td>
+      <td>The package name (case-sensitive)</td>
       <td><code>neovim-0.11</code></td>
     </tr>
     <tr>
@@ -802,7 +802,7 @@ For other FreeBSD release indexes, see the full <a href="https://download.FreeBS
     </tr>
     <tr>
       <td><strong>Maintainer</strong></td>
-      <td>The maintainer's email address</td>
+      <td>The maintainer's email address (case-insensitive)</td>
       <td><code>emacs\@FreeBSD.org</code></td>
     </tr>
     <tr>
@@ -822,8 +822,7 @@ start of a name, e.g. <code>^vim</code>.
 <h2>Result Links</h2>
 
 <p>
-Each port listed in the search results includes three links to the
-FreeBSD ports Git repository and package builder, described below.
+Each port listed in the search results includes three links, described below.
 </p>
 
 <dl>
@@ -847,7 +846,7 @@ FreeBSD ports Git repository and package builder, described below.
 
 <h2>Questions</h2>
 <p>
-General questions about FreeBSD ports should be sent to 
+General questions about FreeBSD ports should be sent to
 the <a href="https://lists.FreeBSD.org/subscription/freebsd-ports">$mailtoList</a> mailing list.
 </p>
 
@@ -873,13 +872,13 @@ EOF
 }
 
 # expand FreeBSD mailing list aliases to full name,
-# e.g 'office' => 'freebsd-office'
+# e.g. 'office' => 'freebsd-office'
 sub check_freebsd_mailing_list {
     my $email = shift;
 
     my ( $user, $hostname ) = split( '@', $email );
 
-    # email is a ports section, not a real user
+    # email is a mailing list alias, not a real user
     if ( $lists{$user} ) {
         $user = 'freebsd-' . $user;
     }
@@ -923,7 +922,7 @@ if ( $stype eq "help" ) {
 
 
 # allow `/ports.cgi?netscape' where 'netscape' is the query port to search
-# this make links to this script shorter
+# this makes links to this script shorter
 if ( !$query && $query_string =~ /^([^=&]+)$/ ) {
     $query = &dec($1);
 }
@@ -961,10 +960,10 @@ if ( $query_string eq "" || !$query ) {
 &check_input;
 $counter = 0;
 
-# no prefix search for requires supported yet
+# prefix search is not supported for requires yet
 $query =~ s/^\^// if $stype eq 'requires';
 
-# quote non characters
+# quote non-word characters
 my $query2 = $query;
 $query =~ s/([^\w\^])/\\$1/g;
 
