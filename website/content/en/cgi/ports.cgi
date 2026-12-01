@@ -499,11 +499,11 @@ sub package_links {
             print qq[Maintainer: ], escapeHTML($maintainer), qq[<br>\n];
 
             print qq[Homepage: <a href="], escapeHTML($perl->{"www"}),
-              qq[">] . $perl->{"www"} . "</a><br>\n";
+              qq[">] . escapeHTML($perl->{"www"}) . "</a><br>\n";
 
             print qq[Git: <a href="$remotePrefixRepo/tree/]
-              . $perl->{"origin"} . qq[">]
-              . $perl->{"origin"}
+              . escapeHTML($perl->{"origin"}) . qq[">]
+              . escapeHTML($perl->{"origin"})
               . qq[</a><br>\n];
 
             print "<pre>", escapeHTML( $perl->{"desc"} ), "</pre>\n";
@@ -563,9 +563,9 @@ qq{ <th onclick="sort_table(2)" title="click to sort asc/desc by build time">Bui
 
         print "<tr>\n";
         print "<td>", qq[<a href="https://pkg.FreeBSD.org/], escapeHTML($path),
-          "/", escapeHTML($repopath), qq[">$release</a></td>\n];
-        print "<td>",                       $version, "</td>\n";
-        print qq[<td><span title="$info">], $time,    "</span></td>\n";
+          "/", escapeHTML($repopath), qq[">], escapeHTML($release), qq[</a></td>\n];
+        print "<td>", escapeHTML($version), "</td>\n";
+        print qq[<td><span title="@{[ escapeHTML($info) ]}">], escapeHTML($time), "</span></td>\n";
 
         print "</tr>\n";
 
