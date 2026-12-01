@@ -265,9 +265,8 @@ sub escapeHTML {
 # encode unknown data for use in a URL <a href="...">
 sub encode_url {
     local ($_) = @_;
-s/([\000-\032\;\/\?\:\@\&\=\%\'\"\`\<\>\177-\377 ])/sprintf('%%%02x',ord($1))/eg;
 
-    s/\+/%20/g;
+    s/([\000-\040\;\/\?\:\@\&\=\%\'\"\`\<\>\#\+\177-\377])/sprintf('%%%02x',ord($1))/eg;
     $_;
 }
 
@@ -432,7 +431,7 @@ sub out {
 
             push @list, ", " if $flag;
             $flag++;
-            push @list,  qq{<a href="?query=%5E$_&amp;stype=name">$_</a>};
+            push @list,  qq{<a href="?query=%5E} . &encode_url($_) . qq{&amp;stype=name">} . &escapeHTML($_) . qq{</a>};
         }
         my $open = $flag <= 32 ? " open" : "";
         print qq{<details class="dependencies"$open>\n};
