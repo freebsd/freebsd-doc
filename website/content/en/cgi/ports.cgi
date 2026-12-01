@@ -466,17 +466,12 @@ sub package_links {
     );
     push @system, $q;
 
-    if ( !open( PKG_IN, '-|' ) ) {
-        if ( !exec(@system) ) {
-            die join( " ", @system ) . " $!\n";
-        }
-    }
-
-    binmode( PKG_IN, ":bytes" );
+    open(my $pkg_in, '-|', @system) or die "pkg-search.sh: $!\n";
+    binmode( $pkg_in, ":bytes" );
 
     my $hash = {};
     my $counter = 0;
-    while (<PKG_IN>) {
+    while (<$pkg_in>) {
         chomp;
         next if !(m,^(.*?)-(.*?)\.yaml:(.*),);
 
