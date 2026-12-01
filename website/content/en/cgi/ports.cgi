@@ -462,6 +462,7 @@ sub package_links {
 
     my $hash = {};
     my $counter = 0;
+    my $header_done = 0;
     while (<$pkg_in>) {
         chomp;
         next if !(m,^(.*?)-(.*?)\.yaml:(.*),);
@@ -489,7 +490,7 @@ sub package_links {
             $rel_minor = "";
         }
 
-        if ( $. == 1 ) {
+        if ( !$header_done++ ) {
             print qq[<h3>], escapeHTML($perl->{"name"}), qq[: ], escapeHTML( $perl->{"comment"} ),
               qq[</h3>\n];
 
@@ -578,7 +579,7 @@ qq{ <th onclick="sort_table(2)" title="click to sort asc/desc by build time">Bui
           if $snapshot eq 'latest' || $snapshot eq 'quarterly';
     }
 
-    if ( $counter || $. >= 1 ) {
+    if ($header_done) {
         print <<EOF;
   </tbody>
 </table>
