@@ -304,10 +304,11 @@ sub readcoll {
 
     if ( -r $file && -s $file && open( C, $file ) ) {
         while (<C>) {
-            chomp;
-            if ( !defined( $key{$_} ) ) {
-                $key{$_} = 1;
-            }
+            s/#.*//;
+            s/^\s+|\s+$//g;
+
+            next if !/^([a-z0-9][a-z0-9_-]*)$/;
+            $key{$1} = 1;
         }
     }
 
