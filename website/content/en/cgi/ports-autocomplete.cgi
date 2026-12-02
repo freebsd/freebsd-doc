@@ -98,8 +98,8 @@ sub suggestion {
     # a sorted list, but prefix matches first
     # e.g. 'sort(1)' is before 'alphasort(3) if you searched for 'sor'
     my $lc_query   = $icase ? lc($query) : $query;
-    my @prefix     = grep { index( lc($_), $lc_query ) == 0 } @data;
-    my @non_prefix = grep { index( lc($_), $lc_query ) != 0 } @data;
+    my @prefix     = grep { index( $icase ? lc($_) : $_, $lc_query ) == 0 } @data;
+    my @non_prefix = grep { index( $icase ? lc($_) : $_, $lc_query ) != 0 } @data;
 
     # prefix first & real limit
     @data = ( @prefix, @non_prefix );
