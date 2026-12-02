@@ -83,11 +83,6 @@ sub suggestion {
     while (<$in>) {
         chomp;
         s,["],,g;
-
-# XXX: workaround for Firefox which ignores entries with "::" or "." inside a string
-# Note: we have to undo this in ports.cgi
-        s/::/: :/g;
-        s/\./ \./g;
         push @data, $_;
 
         last if scalar(@data) >= $limit * $limit_factor;
@@ -104,6 +99,14 @@ sub suggestion {
     # prefix first & real limit
     @data = ( @prefix, @non_prefix );
     @data = splice( @data, 0, $limit );
+
+    # XXX: workaround for Firefox which ignores entries with "::" or "." inside a string
+    # Note: we have to undo this in ports.cgi
+    # Do this after the prefix sort, which compares with the original query
+    foreach (@data) {
+        s/::/: :/g;
+        s/\./ \./g;
+    }
 
     warn "data: ", join( " ", @data ), "\n" if $debug >= 2;
     return @data;
