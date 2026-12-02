@@ -188,17 +188,11 @@ sub init_variables {
     # Web interface for the Ports tree
     $remotePrefixRepo = 'https://cgit.FreeBSD.org/ports';
 
-    # visible E-Mail address, plain text
-    $mailto = 'www@FreeBSD.org';
-
     # mailing list for FreeBSD ports
     $mailtoList = 'freebsd-ports@FreeBSD.org';
 
     # use mailto:email?subject
     $mailtoAdvanced = 'yes';
-
-    # the URL if you click on the e-mail address (see below)
-    $mailtoURL = "mailto:$mailto" if !$mailtoURL;
 
     # mailto link or plain e-mail address
     $mailto_enable = 0;
@@ -364,8 +358,6 @@ sub out {
     $descfile =~ s/^$localPrefix/$remotePrefixFtp/o;
     $email   = &check_freebsd_mailing_list($email)
       if $enable_check_freebsd_mailing_list;
-
-    #$version =~ s/[\+,]/X/g;
 
     local ($l) = $path;
     $l =~ s%^$remotePrefixFtp%$remotePrefixRepo/log%o;
@@ -624,14 +616,13 @@ sub search_ports {
         next if $counter >= $max;
 
         @a    = split( /\|/, $today{$key} );
-        $name = $a[0];                         #$name =~ s/(\W)/\\$1/g;
-        $text = $a[3];                         #$text =~ s/(\W)/\\$1/g;
+        $name = $a[0];
+        $text = $a[3];
 
         if ( $section ne "all" ) {
             next if $a[6] !~ /\b\Q$section\E\b/;
         }
 
-        #warn "$stype:$query: $name $text\n";
         if ( $stype eq "name" && $name =~ /$query/o ) {
             &out( $today{$key} );
         }
