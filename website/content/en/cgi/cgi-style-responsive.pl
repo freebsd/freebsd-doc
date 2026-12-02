@@ -16,7 +16,7 @@ if ( !defined($hsty_base) ) {
     if (   !defined( $ENV{'HTTP_HOST'} )
         || $ENV{'FREEBSD_WWW_PROD'}
         || $ENV{'HTTP_HOST'} =~
-/(docs|docs-archive|mail-archive|man|man-dev|people|ports|ports-dev).freebsd.org/i
+/^(?:docs|docs-archive|mail-archive|man|man-dev|people|ports|ports-dev)\.freebsd\.org(?::\d+)?$/i
       )
     {
         $hsty_base = 'https://www.FreeBSD.org';
