@@ -122,7 +122,7 @@ sub devbridge_autocomplete {
     print $json->encode( { query => $query, suggestions => \@suggestion } ),
       "\n";
 
-    warn "query '$query', suggestions: ", join ", ", @suggestion, "\n"
+    warn "query '$query', suggestions: ", join( ", ", @suggestion ), "\n"
       if $debug >= 1;
 }
 
@@ -135,7 +135,7 @@ sub opensearch_autocomplete {
 
     print $json->encode( [ $query, \@suggestion ] ), "\n";
 
-    warn "query '$query', suggestions: ", join ", ", @suggestion, "\n"
+    warn "query '$query', suggestions: ", join( ", ", @suggestion ), "\n"
       if $debug >= 1;
 }
 
