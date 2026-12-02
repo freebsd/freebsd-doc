@@ -1,0 +1,156 @@
+--- sys/amd64/linux/linux_sysvec.c.orig
++++ sys/amd64/linux/linux_sysvec.c
+@@ -711,6 +711,7 @@
+ 	.sv_trap	= linux_vsyscall,
+ 	.sv_hwcap	= NULL,
+ 	.sv_hwcap2	= NULL,
++	.sv_onexec_old	= linux_on_exec_old,
+ 	.sv_onexec	= linux_on_exec_vmspace,
+ 	.sv_onexit	= linux_on_exit,
+ 	.sv_ontdexit	= linux_thread_dtor,
+--- sys/amd64/linux32/linux32_sysvec.c.orig
++++ sys/amd64/linux32/linux32_sysvec.c
+@@ -811,6 +811,7 @@
+ 	.sv_trap	= NULL,
+ 	.sv_hwcap	= NULL,
+ 	.sv_hwcap2	= NULL,
++	.sv_onexec_old	= linux_on_exec_old,
+ 	.sv_onexec	= linux_on_exec_vmspace,
+ 	.sv_onexit	= linux_on_exit,
+ 	.sv_ontdexit	= linux_thread_dtor,
+--- sys/arm64/linux/linux_sysvec.c.orig
++++ sys/arm64/linux/linux_sysvec.c
+@@ -458,6 +458,7 @@
+ 	.sv_trap	= NULL,
+ 	.sv_hwcap	= &linux_elf_hwcap,
+ 	.sv_hwcap2	= &linux_elf_hwcap2,
++	.sv_onexec_old	= linux_on_exec_old,
+ 	.sv_onexec	= linux_on_exec_vmspace,
+ 	.sv_onexit	= linux_on_exit,
+ 	.sv_ontdexit	= linux_thread_dtor,
+--- sys/compat/linux/linux_emul.h.orig
++++ sys/compat/linux/linux_emul.h
+@@ -51,6 +51,7 @@
+ void	linux_proc_init(struct thread *, struct thread *, bool);
+ void	linux_on_exit(struct proc *);
+ void	linux_schedtail(struct thread *);
++void	linux_on_exec_old(struct thread *);
+ int	linux_on_exec(struct proc *, struct image_params *);
+ void	linux_thread_dtor(struct thread *);
+ int	linux_common_execve(struct thread *, struct image_args *);
+--- sys/compat/linux/linux_fork.c.orig
++++ sys/compat/linux/linux_fork.c
+@@ -508,23 +508,15 @@
+ 	return (0);
+ }
+ 
+-void
+-linux_thread_detach(struct thread *td)
++static void
++linux_thread_clear_tid(struct thread *td, struct linux_emuldata *em)
+ {
+-	struct linux_emuldata *em;
+ 	int *child_clear_tid;
+-	int error;
+-
+-	em = em_find(td);
+-	KASSERT(em != NULL, ("thread_detach: emuldata not found.\n"));
+-
+-	LINUX_CTR1(thread_detach, "thread(%d)", em->em_tid);
+-
+-	release_futexes(td, em);
+ 
+ 	child_clear_tid = em->child_clear_tid;
+-
+ 	if (child_clear_tid != NULL) {
++		int error;
++
+ 		LINUX_CTR2(thread_detach, "thread(%d) %p",
+ 		    em->em_tid, child_clear_tid);
+ 
+@@ -540,6 +532,21 @@
+ 		if (error != 0)
+ 			linux_msg(td, "futex stuff in thread_detach failed.");
+ 	}
++}
++
++void
++linux_thread_detach(struct thread *td)
++{
++	struct linux_emuldata *em;
++
++	em = em_find(td);
++	KASSERT(em != NULL, ("thread_detach: emuldata not found.\n"));
++
++	LINUX_CTR1(thread_detach, "thread(%d)", em->em_tid);
++
++	release_futexes(td, em);
++
++	linux_thread_clear_tid(td, em);
+ 
+ 	/*
+ 	 * Do not rely on the robust list which is maintained by userspace,
+@@ -547,3 +554,34 @@
+ 	 */
+ 	umtx_thread_exit(td);
+ }
++
++void
++linux_on_exec_old(struct thread *td)
++{
++	struct proc *p;
++	struct thread *td2;
++
++	p = td->td_proc;
++
++	/*
++	 * There is no need to lock the list as only this thread can be
++	 * running.
++	 */
++	FOREACH_THREAD_IN_PROC(p, td2) {
++		struct linux_emuldata *em;
++
++		em = em_find(td2);
++
++		release_futexes(td2, em);
++		if (td2 != td)
++			linux_thread_clear_tid(td2, em);
++
++		/*
++		 * Make sure linux_thread_detach() doesn't modify the new
++		 * vmspace.
++		 */
++		em->robust_futexes = NULL;
++		em->child_clear_tid = NULL;
++	}
++	umtx_exec(p);
++}
+--- sys/compat/linux/linux_futex.c.orig
++++ sys/compat/linux/linux_futex.c
+@@ -972,7 +972,7 @@
+ 		if (error == -1)
+ 			return (EFAULT);
+ 		if (error == 1) {
+-			error = thread_check_susp(td, false);
++			error = thread_check_susp(curthread, false);
+ 			if (error != 0)
+ 				return (error);
+ 			goto retry;
+--- sys/i386/linux/linux_sysvec.c.orig
++++ sys/i386/linux/linux_sysvec.c
+@@ -606,6 +606,7 @@
+ 	.sv_trap	= NULL,
+ 	.sv_hwcap	= NULL,
+ 	.sv_hwcap2	= NULL,
++	.sv_onexec_old	= linux_on_exec_old,
+ 	.sv_onexec	= linux_on_exec_vmspace,
+ 	.sv_onexit	= linux_on_exit,
+ 	.sv_ontdexit	= linux_thread_dtor,
+@@ -650,6 +651,7 @@
+ 	.sv_trap	= NULL,
+ 	.sv_hwcap	= NULL,
+ 	.sv_hwcap2	= NULL,
++	.sv_onexec_old	= linux_on_exec_old,
+ 	.sv_onexec	= linux_on_exec_vmspace,
+ 	.sv_onexit	= linux_on_exit,
+ 	.sv_ontdexit	= linux_thread_dtor,

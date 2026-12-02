@@ -1,0 +1,613 @@
+--- sys/kern/kern_sig.c.orig
++++ sys/kern/kern_sig.c
+@@ -106,7 +106,8 @@
+ static int	coredump(struct thread *);
+ static int	killpg1(struct thread *td, int sig, int pgid, int all,
+ 		    ksiginfo_t *ksi);
+-static int	issignal(struct thread *td);
++#define	SIG_BOUNDARY	0x01	/* Handling a sig at the userspace boundary. */
++static int	issignal(struct thread *td, int flags);
+ static void	reschedule_signals(struct proc *p, sigset_t block, int flags);
+ static int	sigprop(int sig);
+ static void	tdsigwakeup(struct thread *, int, sig_t, int);
+@@ -290,7 +291,7 @@
+ ast_sig(struct thread *td, int tda)
+ {
+ 	struct proc *p;
+-	int old_boundary, sig;
++	int sig;
+ 	bool resched_sigs;
+ 
+ 	p = td->td_proc;
+@@ -332,15 +333,12 @@
+ 	    !SIGISEMPTY(p->p_siglist)) {
+ 		sigfastblock_fetch(td);
+ 		PROC_LOCK(p);
+-		old_boundary = ~TDB_BOUNDARY | (td->td_dbgflags & TDB_BOUNDARY);
+-		td->td_dbgflags |= TDB_BOUNDARY;
+ 		mtx_lock(&p->p_sigacts->ps_mtx);
+-		while ((sig = cursig(td)) != 0) {
++		while ((sig = cursig_ast(td)) != 0) {
+ 			KASSERT(sig >= 0, ("sig %d", sig));
+ 			postsig(sig);
+ 		}
+ 		mtx_unlock(&p->p_sigacts->ps_mtx);
+-		td->td_dbgflags &= old_boundary;
+ 		PROC_UNLOCK(p);
+ 		resched_sigs = true;
+ 	} else {
+@@ -722,13 +720,25 @@
+  * thread, 0 if none.  If there is a pending stop signal with default
+  * action, the process stops in issignal().
+  */
+-int
+-cursig(struct thread *td)
++static int
++_cursig(struct thread *td, int flags)
+ {
+ 	PROC_LOCK_ASSERT(td->td_proc, MA_OWNED);
+ 	mtx_assert(&td->td_proc->p_sigacts->ps_mtx, MA_OWNED);
+ 	THREAD_LOCK_ASSERT(td, MA_NOTOWNED);
+-	return (SIGPENDING(td) ? issignal(td) : 0);
++	return (SIGPENDING(td) ? issignal(td, flags) : 0);
++}
++
++int
++cursig(struct thread *td)
++{
++	return (_cursig(td, 0));
++}
++
++int
++cursig_ast(struct thread *td)
++{
++	return (_cursig(td, SIG_BOUNDARY));
+ }
+ 
+ /*
+@@ -2784,31 +2794,32 @@
+ ptrace_remotereq(struct thread *td, int flag)
+ {
+ 	struct proc *p;
++	void *arg;
+ 
+ 	MPASS(td == curthread);
+ 	p = td->td_proc;
+ 	PROC_LOCK_ASSERT(p, MA_OWNED);
+-	if ((td->td_dbgflags & flag) == 0)
+-		return;
+ 	KASSERT((p->p_flag & P_STOPPED_TRACE) != 0, ("not stopped"));
+ 	KASSERT(td->td_remotereq != NULL, ("td_remotereq is NULL"));
+ 
++	arg = td->td_remotereq;
++	td->td_remotereq = NULL;
++
++	td->td_dbgflags |= TDB_INREMOTEREQ;
++	td->td_dbgflags &= ~flag;
+ 	PROC_UNLOCK(p);
+ 	switch (flag) {
+ 	case TDB_COREDUMPREQ:
+-		ptrace_coredumpreq(td, p, td->td_remotereq);
++		ptrace_coredumpreq(td, p, arg);
+ 		break;
+ 	case TDB_SCREMOTEREQ:
+-		ptrace_syscallreq(td, p, td->td_remotereq);
++		ptrace_syscallreq(td, p, arg);
+ 		break;
+ 	default:
+-		__unreachable();
++		panic("unhandled request %#x", flag);
+ 	}
+ 	PROC_LOCK(p);
+-
+-	MPASS((td->td_dbgflags & flag) != 0);
+-	td->td_dbgflags &= ~flag;
+-	td->td_remotereq = NULL;
++	td->td_dbgflags &= ~TDB_INREMOTEREQ;
+ 	wakeup(p);
+ }
+ 
+@@ -2899,9 +2910,12 @@
+  * debugger will be returned for handling. If si is NULL, this is some other
+  * type of interesting event. The debugger may request a signal be delivered in
+  * that case as well, however it will be deferred until it can be handled.
++ *
++ * If the SIG_BOUNDARY flag is set, then the debugger may invoke remote
++ * requests, otherwise this is disallowed.
+  */
+-int
+-ptracestop(struct thread *td, int sig, ksiginfo_t *si)
++static int
++_ptracestop(struct thread *td, int sig, ksiginfo_t *si, int flags)
+ {
+ 	struct proc *p = td->td_proc;
+ 	struct thread *td2;
+@@ -2912,6 +2926,15 @@
+ 	WITNESS_WARN(WARN_GIANTOK | WARN_SLEEPOK,
+ 	    &p->p_mtx.lock_object, "Stopping for traced signal");
+ 
++	/*
++	 * Don't report signals if we're in the middle of executing a debugger
++	 * request: that request might involve switching out portions of a
++	 * process, e.g., for execve, and handling that correctly in all cases
++	 * is too tricky.
++	 */
++	if ((td->td_dbgflags & TDB_INREMOTEREQ) != 0)
++		return (0);
++
+ 	td->td_xsig = sig;
+ 
+ 	if (si == NULL || (si->ksi_flags & KSI_PTRACE) == 0) {
+@@ -2960,16 +2983,15 @@
+ 			}
+ stopme:
+ 			td->td_dbgflags |= TDB_SSWITCH;
++			if ((flags & SIG_BOUNDARY) != 0)
++				td->td_dbgflags |= TDB_BOUNDARY;
+ 			thread_suspend_switch(td, p);
+-			td->td_dbgflags &= ~TDB_SSWITCH;
+-			if ((td->td_dbgflags & (TDB_COREDUMPREQ |
+-			    TDB_SCREMOTEREQ)) != 0) {
+-				MPASS((td->td_dbgflags & (TDB_COREDUMPREQ |
+-				    TDB_SCREMOTEREQ)) !=
+-				    (TDB_COREDUMPREQ | TDB_SCREMOTEREQ));
++			td->td_dbgflags &= ~(TDB_SSWITCH | TDB_BOUNDARY);
++
++			if ((td->td_dbgflags & TDB_REMOTEREQ) != 0) {
+ 				PROC_SUNLOCK(p);
+-				ptrace_remotereq(td, td->td_dbgflags &
+-				    (TDB_COREDUMPREQ | TDB_SCREMOTEREQ));
++				ptrace_remotereq(td,
++				    td->td_dbgflags & TDB_REMOTEREQ);
+ 				PROC_SLOCK(p);
+ 				goto stopme;
+ 			}
+@@ -3008,6 +3030,18 @@
+ 	return (td->td_xsig);
+ }
+ 
++int
++ptracestop(struct thread *td, int sig, ksiginfo_t *si)
++{
++	return (_ptracestop(td, sig, si, 0));
++}
++
++int
++ptracestop_boundary(struct thread *td, int sig, ksiginfo_t *si)
++{
++	return (_ptracestop(td, sig, si, SIG_BOUNDARY));
++}
++
+ static void
+ reschedule_signals(struct proc *p, sigset_t block, int flags)
+ {
+@@ -3174,7 +3208,7 @@
+  *                permitted in the current context
+  */
+ static enum sigstatus
+-sigprocess(struct thread *td, int sig)
++sigprocess(struct thread *td, int sig, int flags)
+ {
+ 	struct proc *p;
+ 	struct sigacts *ps;
+@@ -3226,7 +3260,12 @@
+ 		td->td_si = ksi.ksi_info;
+ 
+ 		mtx_unlock(&ps->ps_mtx);
+-		sig = ptracestop(td, sig, &ksi);
++		sig = _ptracestop(td, sig, &ksi, flags);
++
++		/*
++		 * Signal actions may have been updated by execve, reload.
++		 */
++		ps = p->p_sigacts;
+ 		mtx_lock(&ps->ps_mtx);
+ 
+ 		td->td_si.si_signo = 0;
+@@ -3358,7 +3397,7 @@
+  *		postsig(sig);
+  */
+ static int
+-issignal(struct thread *td)
++issignal(struct thread *td, int flags)
+ {
+ 	struct proc *p;
+ 	sigset_t sigpending;
+@@ -3367,6 +3406,13 @@
+ 	p = td->td_proc;
+ 	PROC_LOCK_ASSERT(p, MA_OWNED);
+ 
++	/*
++	 * Don't consume signals if we're handling a remote request, the
++	 * debugger will see them once the request is finished.
++	 */
++	if ((td->td_dbgflags & TDB_INREMOTEREQ) != 0)
++		return (0);
++
+ 	for (;;) {
+ 		sigpending = td->td_sigqueue.sq_signals;
+ 		SIGSETOR(sigpending, p->p_sigqueue.sq_signals);
+@@ -3411,7 +3457,7 @@
+ 		}
+ 
+ 		SIG_FOREACH(sig, &sigpending) {
+-			switch (sigprocess(td, sig)) {
++			switch (sigprocess(td, sig, flags)) {
+ 			case SIGSTATUS_HANDLE:
+ 				return (sig);
+ 			case SIGSTATUS_HANDLED:
+--- sys/kern/kern_thread.c.orig
++++ sys/kern/kern_thread.c
+@@ -1370,6 +1370,8 @@
+ 	td = curthread;
+ 	p = td->td_proc;
+ 	PROC_LOCK_ASSERT(p, MA_OWNED);
++	if ((td->td_dbgflags & TDB_INREMOTEREQ) != 0)
++		return (false);
+ 	return (P_SHOULDSTOP(p) || ((p->p_flag & P_TRACED) != 0 &&
+ 	    (td->td_dbgflags & TDB_SUSPEND) != 0));
+ }
+--- sys/kern/subr_syscall.c.orig
++++ sys/kern/subr_syscall.c
+@@ -280,11 +280,8 @@
+ 		 */
+ 		if (traced &&
+ 		    ((td->td_dbgflags & (TDB_FORK | TDB_EXEC)) != 0 ||
+-		    (p->p_ptevents & PTRACE_SCX) != 0)) {
+-			MPASS((td->td_dbgflags & TDB_BOUNDARY) == 0);
+-			td->td_dbgflags |= TDB_BOUNDARY;
+-			ptracestop(td, SIGTRAP, NULL);
+-		}
++		    (p->p_ptevents & PTRACE_SCX) != 0))
++			ptracestop_boundary(td, SIGTRAP, NULL);
+ 		td->td_dbgflags &= ~(TDB_SCX | TDB_EXEC | TDB_FORK |
+ 		    TDB_BOUNDARY);
+ 		PROC_UNLOCK(p);
+--- sys/kern/sys_process.c.orig
++++ sys/kern/sys_process.c
+@@ -935,6 +935,20 @@
+ 	return (NULL);
+ }
+ 
++static void
++ptrace_signal_remotereq(struct thread *td, struct proc *p, int flag, void *arg,
++    const char *wmesg)
++{
++	KASSERT((td->td_dbgflags & TDB_REMOTEREQ) == 0,
++	    ("%s: proc %d tid %d", __func__, p->p_pid, td->td_tid));
++
++	td->td_remotereq = arg;
++	td->td_dbgflags |= flag;
++	thread_run_flash(td);
++	while ((td->td_dbgflags & (flag | TDB_INREMOTEREQ)) != 0)
++		msleep(p, &p->p_mtx, PPAUSE, wmesg, 0);
++}
++
+ int
+ kern_ptrace(struct thread *td, int req, pid_t pid, void *addr, int data)
+ {
+@@ -1738,9 +1752,6 @@
+ 			error = EBUSY;
+ 			goto coredump_cleanup_locked;
+ 		}
+-		KASSERT((td2->td_dbgflags & (TDB_COREDUMPREQ |
+-		    TDB_SCREMOTEREQ)) == 0,
+-		    ("proc %d tid %d req coredump", p->p_pid, td2->td_tid));
+ 
+ 		tcq->tc_vp = fp->f_vnode;
+ 		tcq->tc_limit = pc->pc_limit == 0 ? OFF_MAX : pc->pc_limit;
+@@ -1749,11 +1760,9 @@
+ 			tcq->tc_flags |= SVC_NOCOMPRESS;
+ 		if ((pc->pc_flags & PC_ALL) != 0)
+ 			tcq->tc_flags |= SVC_ALL;
+-		td2->td_remotereq = tcq;
+-		td2->td_dbgflags |= TDB_COREDUMPREQ;
+-		thread_run_flash(td2);
+-		while ((td2->td_dbgflags & TDB_COREDUMPREQ) != 0)
+-			msleep(p, &p->p_mtx, PPAUSE, "crdmp", 0);
++
++		ptrace_signal_remotereq(td2, p, TDB_COREDUMPREQ, tcq, "crdmp");
++
+ 		error = tcq->tc_error;
+ coredump_cleanup_locked:
+ 		PROC_UNLOCK(p);
+@@ -1794,15 +1803,9 @@
+ 			error = ESRCH;
+ 			break;
+ 		}
+-		KASSERT((td2->td_dbgflags & (TDB_COREDUMPREQ |
+-		    TDB_SCREMOTEREQ)) == 0,
+-		    ("proc %d tid %d req coredump", p->p_pid, td2->td_tid));
+-
+-		td2->td_remotereq = tsr;
+-		td2->td_dbgflags |= TDB_SCREMOTEREQ;
+-		thread_run_flash(td2);
+-		while ((td2->td_dbgflags & TDB_SCREMOTEREQ) != 0)
+-			msleep(p, &p->p_mtx, PPAUSE, "pscrx", 0);
++
++		ptrace_signal_remotereq(td2, p, TDB_SCREMOTEREQ, tsr, "pscrx");
++
+ 		error = 0;
+ 		memcpy(&pscr->pscr_ret, &tsr->ts_ret, sizeof(tsr->ts_ret));
+ 		free(tsr, M_TEMP);
+--- sys/sys/proc.h.orig
++++ sys/sys/proc.h
+@@ -525,6 +525,8 @@
+ #define	TDB_BOUNDARY	0x00008000 /* ptracestop() at boundary */
+ #define	TDB_COREDUMPREQ	0x00010000 /* Coredump request */
+ #define	TDB_SCREMOTEREQ	0x00020000 /* Remote syscall request */
++#define	TDB_REMOTEREQ	(TDB_COREDUMPREQ | TDB_SCREMOTEREQ)
++#define	TDB_INREMOTEREQ	0x00080000 /* Remote request is running */
+ 
+ /*
+  * "Private" flags kept in td_pflags:
+--- sys/sys/signalvar.h.orig
++++ sys/sys/signalvar.h
+@@ -381,6 +381,7 @@
+ }
+ 
+ int	cursig(struct thread *td);
++int	cursig_ast(struct thread *td);
+ void	execsigs(struct proc *p);
+ void	killproc(struct proc *p, const char *why);
+ ksiginfo_t *ksiginfo_alloc(int mwait);
+@@ -391,6 +392,7 @@
+ int	postsig(int sig);
+ void	kern_psignal(struct proc *p, int sig);
+ int	ptracestop(struct thread *td, int sig, ksiginfo_t *si);
++int	ptracestop_boundary(struct thread *td, int sig, ksiginfo_t *si);
+ void	sendsig(sig_t catcher, ksiginfo_t *ksi, sigset_t *retmask);
+ struct sigacts *sigacts_alloc(void);
+ void	sigacts_copy(struct sigacts *dest, struct sigacts *src);
+--- tests/sys/kern/ptrace_test.c.orig
++++ tests/sys/kern/ptrace_test.c
+@@ -27,6 +27,8 @@
+ #include <sys/types.h>
+ #include <sys/cpuset.h>
+ #include <sys/elf.h>
++#define	_WANT_KERNEL_ERRNO
++#include <sys/errno.h>
+ #include <sys/event.h>
+ #include <sys/file.h>
+ #include <sys/mman.h>
+@@ -49,6 +51,7 @@
+ #include <stdarg.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
+ #include <unistd.h>
+ #include <atf-c.h>
+ 
+@@ -4473,6 +4476,223 @@
+ 	ATF_REQUIRE(ptrace(PT_DETACH, fpid, (caddr_t)1, 0) != -1);
+ }
+ 
++ATF_TC_WITHOUT_HEAD(ptrace__PT_SC_REMOTE_execve);
++ATF_TC_BODY(ptrace__PT_SC_REMOTE_execve, tc)
++{
++	struct ptrace_sc_remote pscr;
++	syscallarg_t args[3];
++	char *ping_path;
++	char *argv[5];
++	char *envp[1];
++	pid_t fpid, wpid;
++	int status;
++
++	ping_path = __DECONST(char *, "/sbin/ping");
++	argv[0] = ping_path;
++	argv[1] = __DECONST(char *, "-c");
++	argv[2] = __DECONST(char *, "1");
++	argv[3] = __DECONST(char *, "localhost");
++	argv[4] = NULL;
++	envp[0] = NULL;
++
++	ATF_REQUIRE((fpid = fork()) != -1);
++	if (fpid == 0) {
++		trace_me();
++		exit(0);
++	}
++
++	wpid = waitpid(fpid, &status, 0);
++	REQUIRE_EQ(wpid, fpid);
++	ATF_REQUIRE(WIFSTOPPED(status));
++	REQUIRE_EQ(WSTOPSIG(status), SIGSTOP);
++
++	args[0] = (syscallarg_t)ping_path;
++	args[1] = (syscallarg_t)argv;
++	args[2] = (syscallarg_t)envp;
++	pscr.pscr_syscall = SYS_execve;
++	pscr.pscr_nargs = 3;
++	pscr.pscr_args = args;
++	ATF_REQUIRE(ptrace(PT_SC_REMOTE, fpid, (caddr_t)&pscr,
++	    sizeof(pscr)) != -1);
++	/* EJUSTRETURN here is an implementation detail. */
++	REQUIRE_EQ(pscr.pscr_ret.sr_error, EJUSTRETURN);
++
++	wpid = waitpid(fpid, &status, 0);
++	REQUIRE_EQ(wpid, fpid);
++	ATF_REQUIRE(WIFSTOPPED(status));
++	REQUIRE_EQ(WSTOPSIG(status), SIGSTOP);
++
++	{
++		struct kinfo_proc kp;
++		size_t len;
++		int mib[4];
++
++		mib[0] = CTL_KERN;
++		mib[1] = KERN_PROC;
++		mib[2] = KERN_PROC_PID;
++		mib[3] = fpid;
++		len = sizeof(kp);
++		ATF_REQUIRE(sysctl(mib, nitems(mib), &kp, &len, NULL, 0) == 0);
++		ATF_REQUIRE_STREQ(kp.ki_comm, "ping");
++	}
++
++	/* Let the child (now ping) run to completion. */
++	ATF_REQUIRE(ptrace(PT_DETACH, fpid, (caddr_t)1, 0) != -1);
++
++	wpid = waitpid(fpid, &status, 0);
++	REQUIRE_EQ(wpid, fpid);
++	ATF_REQUIRE(WIFEXITED(status));
++	REQUIRE_EQ(WEXITSTATUS(status), 0);
++}
++
++static void
++sc_remote_signals_handler(int sig __unused)
++{
++}
++
++struct sc_remote_signals_arg {
++	pid_t	pid;
++	bool	blocked;
++};
++
++/*
++ * Wait for the traced process to block in the remote read(2), then interrupt
++ * it with SIGUSR2.
++ */
++static void *
++sc_remote_signals_thread(void *arg)
++{
++	struct sc_remote_signals_arg *sa;
++	struct kinfo_proc kp;
++	size_t len;
++	int mib[4];
++
++	sa = arg;
++	mib[0] = CTL_KERN;
++	mib[1] = KERN_PROC;
++	mib[2] = KERN_PROC_PID;
++	mib[3] = sa->pid;
++	for (int i = 0; i < 1000; i++) {
++		len = sizeof(kp);
++		if (sysctl(mib, nitems(mib), &kp, &len, NULL, 0) != 0)
++			break;
++		/*
++		 * The wait message is set before the thread switches out, so
++		 * also make sure that it is no longer running.
++		 */
++		if (strcmp(kp.ki_wmesg, "piperd") == 0 && kp.ki_stat != SRUN) {
++			sa->blocked = true;
++			break;
++		}
++		usleep(5000);
++	}
++
++	/* Send the signal regardless, so that the remote read can finish. */
++	(void)kill(sa->pid, SIGUSR2);
++	return (NULL);
++}
++
++/*
++ * Signals sent to a process while one of its threads is executing a remote
++ * syscall must not be consumed or cause a nested stop.  Instead they should be
++ * reported to the debugger after the remote syscall finishes.  A signal which
++ * arrives while the remote syscall is sleeping should interrupt the sleep.
++ */
++ATF_TC_WITHOUT_HEAD(ptrace__PT_SC_REMOTE_signals);
++ATF_TC_BODY(ptrace__PT_SC_REMOTE_signals, tc)
++{
++	struct ptrace_sc_remote pscr;
++	struct sc_remote_signals_arg sa;
++	struct sigaction act;
++	pthread_t thread;
++	syscallarg_t args[3];
++	pid_t fpid, wpid;
++	int fd[2], status;
++	char c;
++	bool usr1, usr2;
++
++	ATF_REQUIRE(pipe(fd) == 0);
++
++	ATF_REQUIRE((fpid = fork()) != -1);
++	if (fpid == 0) {
++		/*
++		 * Catch the signals without SA_RESTART so that the interrupted
++		 * read fails with EINTR.  The debugger discards them, so the
++		 * handler never runs.
++		 */
++		memset(&act, 0, sizeof(act));
++		act.sa_handler = sc_remote_signals_handler;
++		sigemptyset(&act.sa_mask);
++		CHILD_REQUIRE(sigaction(SIGUSR1, &act, NULL) == 0);
++		CHILD_REQUIRE(sigaction(SIGUSR2, &act, NULL) == 0);
++
++		trace_me();
++		_exit(0);
++	}
++
++	wpid = waitpid(fpid, &status, 0);
++	REQUIRE_EQ(wpid, fpid);
++	ATF_REQUIRE(WIFSTOPPED(status));
++	REQUIRE_EQ(WSTOPSIG(status), SIGSTOP);
++
++	/* This signal is pending when the remote syscall starts. */
++	ATF_REQUIRE(kill(fpid, SIGUSR1) == 0);
++
++	sa.pid = fpid;
++	sa.blocked = false;
++	ATF_REQUIRE(pthread_create(&thread, NULL, sc_remote_signals_thread,
++	    &sa) == 0);
++
++	/*
++	 * Read from the empty pipe.  We hold the write end open, so the read
++	 * blocks until SIGUSR2 interrupts it.
++	 */
++	args[0] = fd[0];
++	args[1] = (syscallarg_t)&c;
++	args[2] = sizeof(c);
++	pscr.pscr_syscall = SYS_read;
++	pscr.pscr_nargs = nitems(args);
++	pscr.pscr_args = args;
++	pt_sc_remote(fpid, &pscr, EINTR, 0);
++
++	ATF_REQUIRE(pthread_join(thread, NULL) == 0);
++	ATF_REQUIRE_MSG(sa.blocked, "remote read did not block");
++
++	/*
++	 * Both signals should now be reported, in either order.  Discard them
++	 * so that the child exits normally.
++	 */
++	usr1 = usr2 = false;
++	ATF_REQUIRE(ptrace(PT_CONTINUE, fpid, (caddr_t)1, 0) != -1);
++	for (int i = 0; i < 2; i++) {
++		wpid = waitpid(fpid, &status, 0);
++		REQUIRE_EQ(wpid, fpid);
++		ATF_REQUIRE(WIFSTOPPED(status));
++		switch (WSTOPSIG(status)) {
++		case SIGUSR1:
++			ATF_REQUIRE(!usr1);
++			usr1 = true;
++			break;
++		case SIGUSR2:
++			ATF_REQUIRE(!usr2);
++			usr2 = true;
++			break;
++		default:
++			atf_tc_fail("unexpected stop signal %d",
++			    WSTOPSIG(status));
++		}
++		ATF_REQUIRE(ptrace(PT_CONTINUE, fpid, (caddr_t)1, 0) != -1);
++	}
++
++	wpid = waitpid(fpid, &status, 0);
++	REQUIRE_EQ(wpid, fpid);
++	ATF_REQUIRE(WIFEXITED(status));
++	REQUIRE_EQ(WEXITSTATUS(status), 0);
++
++	ATF_REQUIRE(close(fd[0]) == 0);
++	ATF_REQUIRE(close(fd[1]) == 0);
++}
++
+ /*
+  * Ensure that procctl(PROC_REAP_KILL) won't block forever waiting for a target
+  * process that stopped to report its status to a debugger.
+@@ -4713,6 +4933,8 @@
+ 	ATF_TP_ADD_TC(tp, ptrace__procdesc_reparent_wait_child);
+ 	ATF_TP_ADD_TC(tp, ptrace__PT_SC_REMOTE_getpid);
+ 	ATF_TP_ADD_TC(tp, ptrace__PT_SC_REMOTE_syscall_validation);
++	ATF_TP_ADD_TC(tp, ptrace__PT_SC_REMOTE_execve);
++	ATF_TP_ADD_TC(tp, ptrace__PT_SC_REMOTE_signals);
+ 	ATF_TP_ADD_TC(tp, ptrace__reap_kill_stopped);
+ 	ATF_TP_ADD_TC(tp, ptrace__PT_ATTACH_no_EINTR);
+ 	ATF_TP_ADD_TC(tp, ptrace__PT_DETACH_continued);

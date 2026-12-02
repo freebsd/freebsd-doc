@@ -1,0 +1,107 @@
+--- sys/kern/kern_prot.c.orig
++++ sys/kern/kern_prot.c
+@@ -60,6 +60,7 @@
+ #include <sys/kdb.h>
+ #include <sys/kernel.h>
+ #include <sys/libkern.h>
++#include <sys/limits.h>
+ #include <sys/lock.h>
+ #include <sys/loginclass.h>
+ #include <sys/malloc.h>
+--- sys/kern/kern_resource.c.orig
++++ sys/kern/kern_resource.c
+@@ -43,6 +43,7 @@
+ #include <sys/file.h>
+ #include <sys/filedesc.h>
+ #include <sys/kernel.h>
++#include <sys/limits.h>
+ #include <sys/lock.h>
+ #include <sys/malloc.h>
+ #include <sys/mutex.h>
+@@ -661,6 +662,7 @@
+ 	struct rlimit *alimp;
+ 	struct rlimit oldssiz;
+ 	int error;
++	bool sync;
+ 
+ 	MPASS(td == curthread);
+ 	if (which >= RLIM_NLIMITS)
+@@ -739,9 +741,15 @@
+ 		p->p_sysent->sv_fixlimit(limp, which);
+ 	*alimp = *limp;
+ 	p->p_limit = newlim;
++	sync = p == td->td_proc && p->p_cowgen == td->td_cowgen;
+ 	PROC_UPDATE_COW(p);
++
++	/*
++	 * Sync now if possible, to avoid re-locking the proc upon the next
++	 * system call.
++	 */
+ 	oldlim_td = NULL;
+-	if (p == td->td_proc && PROC_COW_CHANGECOUNT(td, p) == 1) {
++	if (sync) {
+ 		oldlim_td = lim_cowsync();
+ 		thread_cow_synced(td);
+ 	}
+--- sys/kern/kern_thread.c.orig
++++ sys/kern/kern_thread.c
+@@ -863,7 +863,7 @@
+ 	newtd->td_realucred = crcowget(p->p_ucred);
+ 	newtd->td_ucred = newtd->td_realucred;
+ 	newtd->td_limit = lim_hold(p->p_limit);
+-	newtd->td_cowgen = p->p_cowgen;
++	newtd->td_cowgen = PROC_COW_GET(p);
+ }
+ 
+ void
+@@ -898,7 +898,7 @@
+ 	PROC_LOCK(p);
+ 	oldcred = crcowsync();
+ 	oldlimit = lim_cowsync();
+-	td->td_cowgen = p->p_cowgen;
++	td->td_cowgen = PROC_COW_GET(p);
+ 	PROC_UNLOCK(p);
+ 	if (oldcred != NULL)
+ 		crfree(oldcred);
+@@ -916,7 +916,7 @@
+ 	MPASS(td->td_cowgen != p->p_cowgen);
+ 	MPASS(td->td_ucred == p->p_ucred);
+ 	MPASS(td->td_limit == p->p_limit);
+-	td->td_cowgen = p->p_cowgen;
++	td->td_cowgen = PROC_COW_GET(p);
+ }
+ 
+ /*
+--- sys/sys/proc.h.orig
++++ sys/sys/proc.h
+@@ -1050,19 +1050,24 @@
+ 	KASSERT((p)->p_lock == 0, ("process %p held", p));		\
+ } while (0)
+ 
++/*
++ * COW generation numbers can't be reused, as a sleeping thread may hold one
++ * indefinitely.  Thus, the counter is saturating, and once saturated, threads
++ * will always take the slow path.
++ */
++#define	PROC_COW_MAX	UINT_MAX
++
+ #define	PROC_UPDATE_COW(p) do {						\
+ 	struct proc *_p = (p);						\
+ 	PROC_LOCK_ASSERT((_p), MA_OWNED);				\
+-	atomic_store_int(&_p->p_cowgen, _p->p_cowgen + 1);		\
++	if (_p->p_cowgen != PROC_COW_MAX)				\
++		atomic_store_int(&_p->p_cowgen, _p->p_cowgen + 1);	\
+ } while (0)
+ 
+-#define	PROC_COW_CHANGECOUNT(td, p) ({					\
+-	struct thread *_td = (td);					\
++#define	PROC_COW_GET(p) ({						\
+ 	struct proc *_p = (p);						\
+-	MPASS(_td == curthread);					\
+-	MPASS(_td->td_proc == _p);					\
+ 	PROC_LOCK_ASSERT(_p, MA_OWNED);					\
+-	_p->p_cowgen - _td->td_cowgen;					\
++	_p->p_cowgen == PROC_COW_MAX ? 0 : _p->p_cowgen;		\
+ })
+ 
+ /* Check whether a thread is safe to be swapped out. */
