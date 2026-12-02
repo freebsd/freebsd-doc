@@ -34,6 +34,7 @@ use MyCgiSimple;
 
 use strict;
 use warnings;    # 3% slower
+use JSON;
 
 $ENV{PATH}   = "/usr/local/bin:/bin:/usr/bin";
 $ENV{'LANG'} = 'C';
@@ -107,13 +108,8 @@ sub suggestion {
     return @data;
 }
 
-sub escapeQuote {
-    my $string = shift;
-
-    $string =~ s/"/\\"/g;
-
-    return $string;
-}
+# JSON encoder for byte strings: input is UTF-8, pass the bytes through
+my $json = JSON->new->utf8(0);
 
 # create devbridge autocomplete response JSON object
 sub devbridge_autocomplete {
@@ -122,10 +118,8 @@ sub devbridge_autocomplete {
 
     my @suggestion = @$suggestion;
 
-    print qq/{ query:"/, escapeQuote($query), qq/", suggestions:[/;
-    print '"', join( '","', map { escapeQuote($_) } @suggestion ), '"'
-      if scalar(@suggestion) > 0;
-    print "] }\n";
+    print $json->encode( { query => $query, suggestions => \@suggestion } ),
+      "\n";
 
     warn "query '$query', suggestions: ", join ", ", @suggestion, "\n"
       if $debug >= 1;
@@ -138,11 +132,7 @@ sub opensearch_autocomplete {
 
     my @suggestion = @$suggestion;
 
-    print '["', escapeQuote($query), '", [';
-
-    print qq{"}, join( '","', map { escapeQuote($_) } @suggestion ), qq{"}
-      if scalar(@suggestion) > 0;
-    print "]]\n";
+    print $json->encode( [ $query, \@suggestion ] ), "\n";
 
     warn "query '$query', suggestions: ", join ", ", @suggestion, "\n"
       if $debug >= 1;
