@@ -38,6 +38,7 @@ use JSON;
 
 $ENV{PATH}   = "/usr/local/bin:/bin:/usr/bin";
 $ENV{'LANG'} = 'C';
+delete @ENV{qw(IFS CDPATH ENV BASH_ENV)};
 
 my $debug = 0;
 binmode( \*STDIN,  ":bytes" );
@@ -155,7 +156,7 @@ sub check_query {
 # param alias: query, q:   search query
 #              stype, s:   name or name + description
 #              icase,i :   case sensitive
-#              debug, d:   debug level
+#              debug, d:   debug level (command line only)
 
 my $max_suggestions      = 24;
 my $database_name        = '/usr/local/www/ports/etc/autocomplete/autocomplete-name.txt';
@@ -167,12 +168,17 @@ my $test_query = "bbbike";
 
 my $query = $q->param('query') // $q->param('q') // $test_query;
 my $stype = $q->param('stype') // $q->param('s') // "";
-my $d     = $q->param('debug') // $q->param('d') // $debug;
+
+# no debug output for web requests
+my $d =
+  defined $ENV{'REQUEST_METHOD'}
+  ? $debug
+  : $q->param('debug') // $q->param('d') // $debug;
 
 # we always use case insensive search for autocomplete
 my $icase = $q->param('icase') // $q->param('i') // 1;
 
-$query = ( $query =~ /^(.+)$/       ? $1 : "" );
+$query = ( $query =~ /^(.{1,64})$/  ? $1 : "" );
 $stype = ( $stype =~ /^([a-z\-]+)$/ ? $1 : "" );
 $icase = ( $icase =~ /^([01])$/     ? $1 : 0 );
 $debug = ( $d     =~ /^([0-3])$/    ? $1 : $debug );
