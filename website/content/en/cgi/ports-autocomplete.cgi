@@ -65,6 +65,9 @@ sub suggestion {
 
     push @command, ( '-m', $limit * $limit_factor );
     push @command, '-i' if $icase == 1;
+
+    # fixed string search, not a regular expression
+    push @command, '-F';
     push @command, ( '--', $query, $database );
 
     warn join( " ", @command ), "\n" if $debug >= 2;
