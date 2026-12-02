@@ -167,9 +167,7 @@ my $database_description = '/usr/local/www/ports/etc/autocomplete/autocomplete-d
 
 my $q = new MyCgiSimple;
 
-my $test_query = "bbbike";
-
-my $query = $q->param('query') // $q->param('q') // $test_query;
+my $query = $q->param('query') // $q->param('q') // "";
 my $stype = $q->param('stype') // $q->param('s') // "";
 
 # no debug output for web requests
