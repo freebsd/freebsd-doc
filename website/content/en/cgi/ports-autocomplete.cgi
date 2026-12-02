@@ -72,14 +72,14 @@ sub suggestion {
     push @command, ( '--', $query, $database );
 
     warn join( " ", @command ), "\n" if $debug >= 2;
-    if ( !open( IN, '-|' ) ) {
-        exec @command;
-        die "@command: $! :: $?\n";
-    }
-    binmode( \*IN, ":bytes" );
+    open( my $in, '-|', @command ) or do {
+        warn "@command: $!\n";
+        return;
+    };
+    binmode( $in, ":bytes" );
 
     my @data = ();
-    while (<IN>) {
+    while (<$in>) {
         chomp;
         s,["],,g;
 
@@ -92,7 +92,7 @@ sub suggestion {
         last if scalar(@data) >= $limit * $limit_factor;
     }
 
-    close IN;
+    close $in;
 
     # a sorted list, but prefix matches first
     # e.g. 'sort(1)' is before 'alphasort(3) if you searched for 'sor'
