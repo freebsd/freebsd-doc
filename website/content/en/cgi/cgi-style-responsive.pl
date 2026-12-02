@@ -337,7 +337,6 @@ tr, td {
   <meta name="description" content="$title | FreeBSD.org">
   <meta name="keywords" content="">
   <meta name="copyright" content="1994-2026 The FreeBSD Project">
-  <link rel="canonical" href="https://www.freebsd.org/">
 
   <title>$title</title>
 
@@ -354,7 +353,6 @@ tr, td {
   <meta property="og:image" content="$hsty_base/favicon.ico">
   <meta property="og:image:alt" content="FreeBSD Logo">
   <meta property="og:locale" content="en" >
-  <meta property="og:url" content="https://www.freebsd.org/">
   <meta property="og:site_name" content="The FreeBSD Project">
   
   <script defer src="$hsty_base/js/theme-chooser.min.js"></script>
