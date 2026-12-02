@@ -1,11 +1,4 @@
-#
 # Perl routines to encapsulate various elements of HTML page style.
-
-# For future reference, when is now?
-( $se, $mn, $hr, $md, $mo, $yr, $wd, $yd, $dst ) = localtime(time);
-$yr += 1900;
-$mo += 1;
-$timestamp = "$mo-$md-$yr";
 
 if ( !defined($hsty_base) ) {
 
@@ -26,17 +19,6 @@ if ( !defined($hsty_base) ) {
     }
 }
 
-if ( !defined($hsty_email) ) {
-    $hsty_email = 'Contact';
-}
-if ( !defined($hsty_author) ) {
-    $hsty_author = "<a href='$hsty_base/contact/'>$hsty_email</a>";
-}
-
-if ( !defined($hsty_date) ) {
-    $hsty_date = '';
-}
-
 if ( !defined($hsty_charset) ) {
     $hsty_charset = 'iso-8859-1';
 }
@@ -48,7 +30,7 @@ $t_style = "";    # Don't allow script to override completely, just
                   # let the script's setting cascade with the master.
 
 # fix links after syncing from the main website:
-# perl  -npe 's,(src|href|content)="/,$1="\$hsty_base/,g' cgi-style-responsive.pl 
+# perl  -npe 's,(src|href|content)="/,$1="\$hsty_base/,g' cgi-style-responsive.pl
 
 $i_topbar = qq`
 <header>
@@ -232,7 +214,7 @@ $i_topbar = qq`
       </ul>
     </nav>
     <div class="search-donate-container">
-      
+
       <form
         class="search"
         method="get"
@@ -266,19 +248,19 @@ $i_topbar = qq`
           <li>
             <a href="$hsty_base/" class="current-lang" aria-current="page">English</a>
           </li>
-          
+
             <li>
               <a href="$hsty_base/ru/" lang="ru">Russian</a>
             </li>
-          
+
             <li>
               <a href="$hsty_base/zh-tw/" lang="zh-tw">&#x7E41;&#x9AD4;&#x4E2D;&#x6587;</a>
             </li>
-          
+
         </ul>
       </details>
       <div class="donate">
-	<a href="$hsty_base/donations" class="column-element">
+          <a href="$hsty_base/donations" class="column-element">
           <span class="heart">&#x2764;&#xFE0F;</span>
           Donate
         </a>
@@ -308,25 +290,6 @@ sub html_header {
 sub short_html_header {
     local ( $title, $xhtml ) = @_;
 
-    $xhtml = 1 unless defined($xhtml);
-    $doctype =
-      $xhtml
-      ? '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">'
-      : '<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">';
-    $html = $xhtml ? '<html xmlns="http://www.w3.org/1999/xhtml">' : '<html>';
-    $endslash = $xhtml ? '/'                                       : '';
-
-    $csshack = ( 1 || $xhtml ) ? '' : q`<style type="text/css">
-tr, td {
-  margin: 0;
-  padding: 0;
-  font-family: verdana, sans-serif;
-  font-size: 69%;
-  color: #000;
-}
-</style>
-`;
-
     return qq`Content-type: text/html
 
 <!DOCTYPE html>
@@ -354,9 +317,9 @@ tr, td {
   <meta property="og:image:alt" content="FreeBSD Logo">
   <meta property="og:locale" content="en" >
   <meta property="og:site_name" content="The FreeBSD Project">
-  
+
   <script defer src="$hsty_base/js/theme-chooser.min.js"></script>
-  $csshack
+
   $t_style
   </head>
 
@@ -478,20 +441,6 @@ sub html_footer {
 </html>
 `;
 
-}
-
-sub get_the_source {
-    return if $ENV{'PATH_INFO'} ne '/get_the_source';
-
-    open( R, $0 ) || do {
-        print "Oops! open $0: $!\n";    # should not reached
-        exit;
-    };
-
-    print "Content-type: text/plain\n\n";
-    while (<R>) { print }
-    close R;
-    exit;
 }
 
 1;

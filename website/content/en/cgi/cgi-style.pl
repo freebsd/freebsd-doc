@@ -248,18 +248,4 @@ sub html_footer {
 
 }
 
-sub get_the_source {
-    return if $ENV{'PATH_INFO'} ne '/get_the_source';
-
-    open(R, $0) || do {
-	print "Oops! open $0: $!\n";  # should not reached
-	exit;
-    };
-
-    print "Content-type: text/plain\n\n";
-    while(<R>) { print }
-    close R;
-    exit;
-}
-
 1;
