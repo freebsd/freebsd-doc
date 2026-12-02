@@ -970,8 +970,10 @@ if ($query) {
         $q = "$1/$2";
     }
 
-    if ( $q ne "" && $enable_packages_link && $stype eq 'pkg' ) {
-        $counter = &package_links( $q, $pkg_filter );
+    if ( $enable_packages_link && $stype eq 'pkg' ) {
+
+        # no INDEX search for invalid package paths
+        $counter = &package_links( $q, $pkg_filter ) if $q ne "";
     }
     else {
         &readindex( *today, *msec, *result_order );
