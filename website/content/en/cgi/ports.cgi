@@ -310,30 +310,24 @@ sub readcoll {
             next if !/^([a-z0-9][a-z0-9_-]*)$/;
             $key{$1} = 1;
         }
+        close C;
     }
-
-    else {
-        if ( -r $localportsdb ) {
-            open( C, $localportsdb ) || do {
-                warn "Cannot open ports database $localportsdb: $!\n";
-                &exit;
-            }
-        }
-
+    elsif ( open( C, $localportsdb ) ) {
         while (<C>) {
             chomp;
 
             @a = split('\|');
-            @b = split( /\s+/, $a[6] );
+            @b = split( /\s+/, $a[6] // "" );
 
             foreach (@b) {
-                if ( !defined( $key{$_} ) ) {
-                    $key{$_} = 1;
-                }
+                $key{$1} = 1 if /^([a-z0-9][a-z0-9_-]*)$/;
             }
         }
+        close C;
     }
-    close C;
+    else {
+        warn "Cannot open ports database $localportsdb: $!\n";
+    }
 
     @a = ();
     foreach ( sort keys %key ) {
