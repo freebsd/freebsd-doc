@@ -191,7 +191,7 @@ my $database =
 
 my $expire = $debug >= 2 ? '+1s' : '+1h';
 print $q->header(
-    -type    => 'text/javascript',
+    -type    => 'application/x-suggestions+json',
     -charset => 'utf-8',
     -expires => $expire,
 );
