@@ -1,27 +1,7 @@
 #!/usr/local/bin/perl -T
-# Copyright (c) 2009-2023 Wolfram Schneider, https://wolfram.schneider.org
-# All rights reserved.
 #
-# Redistribution and use in source and binary forms, with or without
-# modification, are permitted provided that the following conditions
-# are met:
-# 1. Redistributions of source code must retain the above copyright
-#    notice, this list of conditions and the following disclaimer.
-# 2. Redistributions in binary form must reproduce the above copyright
-#    notice, this list of conditions and the following disclaimer in the
-#    documentation and/or other materials provided with the distribution.
-#
-# THIS SOFTWARE IS PROVIDED BY THE AUTHOR AND CONTRIBUTORS ``AS IS'' AND
-# ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-# ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE LIABLE
-# FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-# DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
-# OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
-# HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
-# LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
-# OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
-# SUCH DAMAGE.
+# SPDX-License-Identifier: BSD-2-Clause
+# Copyright (c) 2009-2026 Wolfram Schneider <wosch@FreeBSD.ORG>
 #
 # ports-autocomplete.cgi - autocomplete/suggestion service for FreeBSD ports
 #
@@ -31,10 +11,10 @@
 
 use lib qw(. ../../lib);
 use MyCgiSimple;
+use JSON;
 
 use strict;
-use warnings;    # 3% slower
-use JSON;
+use warnings;
 
 $ENV{PATH}   = "/usr/local/bin:/bin:/usr/bin";
 $ENV{'LANG'} = 'C';
@@ -50,7 +30,6 @@ sub suggestion {
 
     my $database = $args{'database'};
     my $icase    = $args{'icase'};
-    my $stype    = $args{'stype'};
     my $query    = $args{'query'};
     my $limit    = $args{'limit'};
 
@@ -62,7 +41,7 @@ sub suggestion {
     # GNU grep, ripgrep, agrep, BSD grep etc.
     my @command = ('grep');
 
-    # read more data for prefix match <=> sub-string match
+    # read more lines than needed, so prefix matches can be sorted first
     my $limit_factor = 8;
 
     push @command, ( '-m', $limit * $limit_factor );
@@ -84,14 +63,12 @@ sub suggestion {
         chomp;
         s,["],,g;
         push @data, $_;
-
-        last if scalar(@data) >= $limit * $limit_factor;
     }
 
     close $in;
 
     # a sorted list, but prefix matches first
-    # e.g. 'sort(1)' is before 'alphasort(3) if you searched for 'sor'
+    # e.g. 'vim' is before 'gvim' if you searched for 'vi'
     my $lc_query   = $icase ? lc($query) : $query;
     my @prefix     = grep { index( $icase ? lc($_) : $_, $lc_query ) == 0 } @data;
     my @non_prefix = grep { index( $icase ? lc($_) : $_, $lc_query ) != 0 } @data;
@@ -158,14 +135,14 @@ sub check_query {
 ######################################################################
 # param alias: query, q:   search query
 #              stype, s:   name or name + description
-#              icase,i :   case sensitive
+#              icase, i:   case-insensitive (1) or case-sensitive (0)
 #              debug, d:   debug level (command line only)
 
 my $max_suggestions      = 24;
 my $database_name        = '/usr/local/www/ports/etc/autocomplete/autocomplete-name.txt';
 my $database_description = '/usr/local/www/ports/etc/autocomplete/autocomplete-description.txt';
 
-my $q = new MyCgiSimple;
+my $q = MyCgiSimple->new;
 
 my $query = $q->param('query') // $q->param('q') // "";
 my $stype = $q->param('stype') // $q->param('s') // "";
@@ -176,7 +153,7 @@ my $d =
   ? $debug
   : $q->param('debug') // $q->param('d') // $debug;
 
-# we always use case insensive search for autocomplete
+# we always use case-insensitive search for autocomplete
 my $icase = $q->param('icase') // $q->param('i') // 1;
 
 $query = ( $query =~ /^(.{1,64})$/  ? $1 : "" );
@@ -206,7 +183,6 @@ if ( length($query) >= 2 ) {
         'limit'    => $max_suggestions,
         'query'    => $query,
         'icase'    => $icase,
-        'stype'    => $stype,
     );
 }
 
