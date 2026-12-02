@@ -205,7 +205,7 @@ sub init_variables {
 
     # security
     $ENV{'PATH'} = '/bin:/usr/bin';
-    delete @ENV{qw(IFS CDPATH ENV BASH_ENV)}
+    delete @ENV{qw(IFS CDPATH ENV BASH_ENV)};
 }
 
 # return the date of the last ports database update
@@ -972,7 +972,7 @@ if ($query) {
 
     if ( $enable_packages_link && $stype eq 'pkg' ) {
 
-        # no INDEX search for invalid package paths
+        # no INDEX search if the query is not in the form category/port
         $counter = &package_links( $q, $pkg_filter ) if $q ne "";
     }
     else {
