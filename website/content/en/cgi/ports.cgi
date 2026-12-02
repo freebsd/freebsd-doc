@@ -1009,7 +1009,8 @@ if ($counter) {
     $counter_message .= "s" if $counter > 1;
     if ( $counter >= $max ) {
         $counter_message .= " (max hit limit reached)";
-        warn "$counter_message: query=$query stype=$stype section=$section\n"
+        ( my $log_query = $query ) =~ s/[^\x20-\x7e]/?/g;
+        warn "$counter_message: query=$log_query stype=$stype section=$section\n"
           if $debug >= 1;
     }
     print qq[\n<p id="counter_message">$counter_message</p>\n\n];
