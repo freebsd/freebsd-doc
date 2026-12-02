@@ -263,9 +263,9 @@ sub env  { defined( $ENV{ $_[0] } ) ? $ENV{ $_[0] } : undef; }
 sub exit { exit 0 }
 
 sub readindex {
-    local ( *var, *msec, *result_order ) = @_;
+    local ( *var, *result_order ) = @_;
     local ($localportsdb) = "$portsDatabaseHeadDir/$ports_database";
-    local ( @tmp, @s );
+    local (@tmp);
 
     open( C, $localportsdb ) || do {
         warn "Cannot open ports database $localportsdb: $!\n";
@@ -279,10 +279,6 @@ sub readindex {
         @tmp            = split(/\|/);
         push @result_order, $tmp[0];
         $var{"$tmp[0]"} = $_;
-        @s              = split( /\s+/, $tmp[6] );
-        foreach (@s) {
-            $msec{"$tmp[1],$_"} = 1;
-        }
     }
     close C;
 }
@@ -967,7 +963,7 @@ if ($query) {
         $counter = &package_links( $q, $pkg_filter ) if $q ne "";
     }
     else {
-        &readindex( *today, *msec, *result_order );
+        &readindex( *today, *result_order );
         &search_ports;
     }
 }
