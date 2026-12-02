@@ -1,0 +1,303 @@
+---
+title: Building a FreeBSD Base System Package Repository
+authors:
+  - author: Muhammad Moinur Rahman
+    email: bofh@FreeBSD.org
+copyright: 2026 Muhammad Moinur Rahman
+description: Building and signing a private repository of FreeBSD base system packages allows a system administrator to update a number of machines from a local, trusted source
+trademarks: ["freebsd", "amd", "intel", "general"]
+tags: ["FreeBSD", "pkgbase", "pkg", "Update", "Server", "internal"]
+---
+
+= Building a FreeBSD Base System Package Repository
+:doctype: article
+:toc: macro
+:toclevels: 1
+:icons: font
+:sectnums:
+:source-highlighter: rouge
+:experimental:
+:images-path: articles/freebsd-update-server/
+
+ifdef::env-beastie[]
+ifdef::backend-html5[]
+include::shared/authors.adoc[]
+include::shared/mirrors.adoc[]
+include::shared/releases.adoc[]
+include::shared/attributes/attributes-{{% lang %}}.adoc[]
+include::shared/{{% lang %}}/teams.adoc[]
+include::shared/{{% lang %}}/mailing-lists.adoc[]
+include::shared/{{% lang %}}/urls.adoc[]
+:imagesdir: ../../../images/{images-path}
+endif::[]
+ifdef::backend-pdf,backend-epub3[]
+include::../../../../shared/asciidoctor.adoc[]
+endif::[]
+endif::[]
+
+ifndef::env-beastie[]
+include::../../../../../shared/asciidoctor.adoc[]
+endif::[]
+
+[.abstract-title]
+Abstract
+
+This article walks through building a private repository of FreeBSD base system packages, signing it, and pointing machines at it.
+It is written for administrators looking after more than a handful of FreeBSD hosts.
+A local repository makes it possible to try a security patch on a couple of test machines before it gets anywhere near production, to ship a custom kernel configuration or local fixes, and to let every machine update over the LAN instead of the Internet.
+
+'''
+
+toc::[]
+
+[[introduction]]
+== Introduction
+
+For a long time, the way to run a private update service was freebsd-update-build, the server side of man:freebsd-update[8].
+It worked, but it was fiddly.
+Among other things, it built the world twice, 400 days apart, just to find out which files contained timestamps.
+
+Since FreeBSD 15.0, the base system is also available as packages managed by man:pkg[8], described in man:freebsd-base[7] and usually called _pkgbase_.
+These packages are meant to replace both the distribution sets used by man:bsdinstall[8] and man:freebsd-update[8] itself.
+The good news for anyone running a private update server is that the source tree now does most of the work.
+It builds the packages, signs the catalogue, and on later builds keeps every package whose contents did not change.
+What gets build is a plain directory tree that any web server can serve.
+
+[NOTE]
+====
+man:freebsd-base[7] is a technology preview in FreeBSD 15.
+Read the extref:{handbook}cutting-edge[Updating FreeBSD with packages, pkgbase] section of the Handbook before converting production systems.
+====
+
+[[prerequisites]]
+== Prerequisites
+
+The following are needed:
+
+* A FreeBSD build host.
+It can run an older release than the one being built; [.filename]#/usr/src/UPDATING# lists the oldest build host that is supported.
+* Room under [.filename]#/usr/obj# for a full `buildworld` and `buildkernel`, plus one package set for every release and patch level kept in the repository.
+* package:devel/git[] to fetch the source tree.
+* A web server, such as package:www/nginx[], with a TLS certificate the clients trust.
+* Clients running FreeBSD 15.0 or later.
+FreeBSD 14 works too, with the caveats listed in the Handbook.
+
+[[signing-key]]
+== Creating the Signing Key
+
+Start with the key, because everything else depends on it.
+Clients only accept a repository whose catalogue is signed by a key they trust.
+Do not skip this step, even on a "trusted" internal network: anyone who can tamper with an unsigned base system repository can replace the kernel and every binary on every machine that updates from it.
+
+Create an EdDSA key pair on the build host with man:pkg-key[8]:
+
+[source,shell]
+....
+# mkdir -m 0700 /root/pkgbase-keys
+# cd /root/pkgbase-keys
+# pkg key --create -t eddsa repo.key > repo.pub
+....
+
+man:pkg-key[8] sets the mode of [.filename]#repo.key# to `0400` automatically.
+Back it up like any other signing key; losing it means distributing a new public key to every client.
+Get [.filename]#repo.pub# onto the clients through a channel that is already trusted, such as a configuration management system.
+Downloading it from the very repository server it is supposed to protect defeats the purpose.
+
+[NOTE]
+====
+EdDSA needs a man:pkg[8] on every client that supports the `eddsa` signer; man:pkg-repo[8] lists the signer types a given version knows about.
+If older clients are still around, create an RSA key with man:openssl[1] as shown in man:pkg-repo[8], and use the `rsa:` prefix wherever this article uses `eddsa:`.
+====
+
+To keep the private key off the build host altogether, man:pkg-repo[8] can call an external `signing_command` instead, for example over man:ssh[1] to a dedicated signing host.
+The `PKG_REPO_SIGNING_KEY` variable used below accepts that form too.
+The EXAMPLES section of man:pkg-repo[8] describes the protocol and the matching `FINGERPRINTS` setup on the clients.
+
+[[build]]
+== Building the Packages
+
+Fetch the source tree for the release to build.
+The examples here use the `releng/15.2` branch, which carries 15.2-RELEASE and its security and errata patches:
+
+[source,shell]
+....
+# git clone -b releng/15.2 https://git.FreeBSD.org/src.git /usr/src
+....
+
+Build the world and the kernel, then create and sign the packages:
+
+[source,shell]
+....
+# cd /usr/src
+# make -j "$(sysctl -n hw.ncpu)" buildworld buildkernel
+# make update-packages PKG_REPO_SIGNING_KEY=eddsa:/root/pkgbase-keys/repo.key
+....
+
+Once that finishes, the packages and the signed catalogue are in [.filename]#/usr/obj/usr/src/repo/FreeBSD:15:amd64/15.2/#.
+Next to that directory is a symbolic link named [.filename]#latest#, which always points to the newest package set.
+On this first run, `update-packages` has nothing to compare against, so it prints `Bootstrapping repository, not checking for new packages`.
+That is expected.
+
+[[patch]]
+=== Building a Patch Release
+
+When a link:https://www.FreeBSD.org/security/advisories/[security advisory] or link:https://www.FreeBSD.org/security/notices/[errata notice] comes out, the fix lands on the `releng` branch and the patch level in [.filename]#sys/conf/newvers.sh# is increased by one.
+Updating the tree and building again is all it takes:
+
+[source,shell]
+....
+# cd /usr/src
+# git pull
+# make -j "$(sysctl -n hw.ncpu)" buildworld buildkernel
+# make update-packages PKG_REPO_SIGNING_KEY=eddsa:/root/pkgbase-keys/repo.key
+....
+
+This produces a new package set, such as [.filename]#15.2p1/#, and moves [.filename]#latest# to it.
+
+This is where `update-packages` earns its name.
+It compares each new package with the package of the same name in the previous set.
+If the contents are identical, it throws the new one away and copies in the old one, old version number and all.
+As a result, clients only download the packages a patch actually touched, not the whole base system.
+
+That comparison only works because builds are reproducible, which is the default.
+Leave `WITHOUT_REPRODUCIBLE_BUILD` out of man:src.conf[5]; otherwise every package looks different on every build.
+
+Each package set is complete on its own, so old ones can be deleted once no client needs them anymore.
+
+[[local-changes]]
+=== Building Local Changes
+
+There is one catch when patching the tree locally.
+`update-packages` takes the package version from the release and patch level, so a locally modified build at the same patch level gets the same version as the set before it, and clients will not install it.
+To publish a local change, set `PKG_VERSION` to something man:pkg[8] sorts after the current version.
+`pkg version -t` is a quick way to check:
+
+[source,shell]
+....
+% pkg version -t 15.2p1 15.2p1.1
+<
+# make update-packages PKG_VERSION=15.2p1.1 PKG_REPO_SIGNING_KEY=eddsa:/root/pkgbase-keys/repo.key
+....
+
+The next official patch level, `15.2p2`, still sorts after `15.2p1.1`, so clients return to the regular sequence on their own.
+
+[WARNING]
+====
+Check where every applied patch comes from.
+Signing the repository proves that the packages came from the build host; it says nothing about whether the source they were built from deserves trust.
+====
+
+[[publish]]
+== Publishing the Repository
+
+The build host and the web server do not have to be the same machine, and it is usually better if they are not.
+Copy the repository to the web server's document root, keeping the [.filename]#latest# link intact.
+package:net/rsync[] does this well:
+
+[source,shell]
+....
+# rsync -a --delete --delay-updates /usr/obj/usr/src/repo/ www@pkg.example.org:/usr/local/www/pkgbase/
+....
+
+`--delay-updates` holds the new files back until the end of the transfer, so a client that updates halfway through does not see a half-copied package set.
+
+The web server only has to serve static files.
+A minimal package:www/nginx[] configuration looks like this:
+
+[.programlisting]
+....
+server {
+    listen 443 ssl;
+    server_name pkg.example.org;
+
+    ssl_certificate     /usr/local/etc/nginx/pkg.example.org.crt;
+    ssl_certificate_key /usr/local/etc/nginx/pkg.example.org.key;
+
+    root /usr/local/www/pkgbase;
+}
+....
+
+Use HTTPS even though the catalogue is signed.
+A signature tells a client who produced a catalogue, not whether it is the newest one.
+Without HTTPS, an attacker on the network could keep serving an older catalogue, perfectly validly signed, that is missing the latest security fixes.
+
+[[clients]]
+== Configuring Clients
+
+On each client, install the public key:
+
+[source,shell]
+....
+# mkdir -p /usr/local/etc/pkg/keys
+# install -m 0444 repo.pub /usr/local/etc/pkg/keys/pkgbase-local.pub
+....
+
+Then create [.filename]#/usr/local/etc/pkg/repos/FreeBSD-base.conf#:
+
+[.programlisting]
+....
+FreeBSD-base: {
+  url: "https://pkg.example.org/${ABI}/latest",
+  mirror_type: "none",
+  signature_type: "pubkey",
+  pubkey: "/usr/local/etc/pkg/keys/pkgbase-local.pub",
+  enabled: yes
+}
+....
+
+The trick here is reusing the `FreeBSD-base` repository name from [.filename]#/etc/pkg/FreeBSD.conf#.
+These settings replace the official ones, so everything the Handbook says about `FreeBSD-base` works unchanged against the local repository.
+man:pkg[8] fills in `+${ABI}+` itself, for example with `FreeBSD:15:amd64`.
+
+Make sure the client accepts the signature:
+
+[source,shell]
+....
+# pkg update -f -r FreeBSD-base
+....
+
+A host that still uses distribution sets has to be converted to base system packages first; the extref:{handbook}cutting-edge[Handbook, pkgbase] explains how.
+From then on, updating from the local repository is one command:
+
+[source,shell]
+....
+# pkg upgrade -r FreeBSD-base
+....
+
+[[major-upgrades]]
+== Major Upgrades
+
+Package sets are stored per ABI, so one repository can hold several major versions side by side.
+To prepare for an upgrade, build the target branch, for example `releng/16.0`, in its own source tree and object directory, and publish it to the same document root.
+Its packages end up under [.filename]#FreeBSD:16:amd64/#.
+
+Clients switch to the new major version by overriding `ABI`, as described in extref:{handbook}cutting-edge[Major Upgrades, pkgbase-major-upgrade].
+Because the client configuration already uses `+${ABI}+` in its URL, there is nothing else to change.
+
+[[tips]]
+== Tips
+
+* To package custom kernels, list them in `KERNCONF` for both `buildkernel` and `update-packages`.
+Each kernel becomes a package named after its configuration file, such as `FreeBSD-kernel-mykernel`.
++
+[source,shell]
+....
+# make -j "$(sysctl -n hw.ncpu)" buildworld buildkernel KERNCONF="GENERIC MYKERNEL"
+# make update-packages KERNCONF="GENERIC MYKERNEL" PKG_REPO_SIGNING_KEY=eddsa:/root/pkgbase-keys/repo.key
+....
+
+* package:devel/ccache[] makes rebuilds after small patches a lot faster.
+
+* To spread the load over several mirrors, publish an extref:{handbook}network-servers[DNS, network-dns] SRV record and set `mirror_type: "srv"` with a `pkg+https://` URL in the client configuration, as man:pkg.conf[5] describes.
++
+[.programlisting]
+....
+_https._tcp.pkg.example.org.	IN SRV	0 2 443	host1.example.org.
+				IN SRV	0 1 443	host2.example.org.
+....
+
+[[acknowledgments]]
+== Acknowledgments
+
+An earlier version of this article, written by Jason Helfman, described running a private man:freebsd-update[8] server with freebsd-update-build.
+That version was also printed in https://people.freebsd.org/~jgh/files/fus/BSD_03_2010_EN.pdf[BSD Magazine].
