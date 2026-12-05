@@ -221,8 +221,8 @@ $html
     <link rel="alternate stylesheet" media="screen"
     href="$hsty_base/layout/css/fixed_large.css" type="text/css"
     title="Large Text" $endslash>
-    <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
-    <link rel="apple-touch-icon" href="/favicon.ico" type="image/x-icon" />
+    <link rel="icon" href="$hsty_base/favicon.svg" type="image/svg+xml" $endslash>
+    <link rel="apple-touch-icon" href="$hsty_base/images/apple-touch-icon.png" $endslash>
 $csshack
 $t_style
 </head>

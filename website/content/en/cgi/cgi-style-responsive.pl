@@ -306,14 +306,15 @@ sub short_html_header {
   <meta name="theme-color" content="#790000">
   <meta name="color-scheme" content="light dark">
 
-  <link rel="shortcut icon" href="$hsty_base/favicon.ico">
+  <link rel="icon" href="$hsty_base/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="$hsty_base/images/apple-touch-icon.png">
   <link rel="stylesheet" href="$hsty_base/styles/main.min.css">
   <link rel="stylesheet" href="$hsty_base/css/font-awesome-min.css">
 
   <meta property="og:title" content="$title" >
   <meta property="og:description" content="$title | FreeBSD.org" >
   <meta property="og:type" content="website">
-  <meta property="og:image" content="$hsty_base/favicon.ico">
+  <meta property="og:image" content="$hsty_base/images/og-image.png">
   <meta property="og:image:alt" content="FreeBSD Logo">
   <meta property="og:locale" content="en" >
   <meta property="og:site_name" content="The FreeBSD Project">
