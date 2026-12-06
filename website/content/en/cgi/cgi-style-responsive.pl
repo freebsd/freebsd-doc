@@ -304,7 +304,7 @@ sub short_html_header {
   <title>$title</title>
 
   <meta name="theme-color" content="#790000">
-  <meta name="color-scheme" content="system light dark high-contrast">
+  <meta name="color-scheme" content="light dark">
 
   <link rel="shortcut icon" href="$hsty_base/favicon.ico">
   <link rel="stylesheet" href="$hsty_base/styles/main.min.css">
