@@ -58,34 +58,33 @@ endpwent();
 # fail rather than publish an empty page.
 fail("$0: no home pages found") unless %pages;
 
-my $year = strftime('%Y', gmtime);
+my $generated = strftime('%Y-%m-%dT%H:%M:%SZ', gmtime);
 
 my $items = '';
-my $letter = '';
+my $sec = '';
 foreach my $login (sort keys %pages) {
-	my $name = $pages{$login};
-
 	# Start a new section at each first letter of the login.
-	my $l = uc(substr($login, 0, 1));
-	$l = '#' unless $l =~ /[A-Z]/;
-	if ($l ne $letter) {
-		$items .= "</ul>\n" if $letter;
-		$items .= qq{<h2 id="$l">$l</h2>\n<ul>\n};
-		$letter = $l;
+	my $s = uc(substr($login, 0, 1));
+	$s = '#' unless $s =~ /[A-Z]/;
+	if ($s ne $sec) {
+		$items .= "</ul>\n" if $sec;
+		$items .= qq{<h2 id="$s">$s</h2>\n<ul>\n};
+		$sec = $s;
 	}
-	$items .= sprintf(qq{<li><a href="https://people.FreeBSD.org/~%s/">%s</a> - %s</li>\n},
-	    esc($login), esc($login), esc($name));
+	my $l = esc($login);
+	$items .= qq{<li><a href="https://people.freebsd.org/~$l/">$l</a> - }
+	    . esc($pages{$login}) . "</li>\n";
 }
 $items .= "</ul>\n";
 
 # The page itself lives in a template next to this script;
-# only the list and the year are filled in here.
+# only the list and the generation time are filled in here.
 my $template = "$RealBin/index.html.in";
 open(my $tfh, '<:encoding(UTF-8)', $template) or fail("$template: $!");
 my $page = do { local $/; <$tfh> };
 close($tfh);
 $page =~ s/%%ITEMS%%/$items/ or fail("$template: no %%ITEMS%% marker");
-$page =~ s/%%YEAR%%/$year/g;
+$page =~ s/%%DATE%%/$generated/g;
 
 # Encode ourselves rather than using an :encoding layer, which can
 # swallow write errors. Fail loudly (e.g. full disk) so "&& mv" in
