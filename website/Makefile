@@ -97,7 +97,10 @@ run-tls-local: .PHONY
 build: .PHONY
 	HUGO_DISABLELANGUAGES="${SKIP_LANGS}" ${HUGO_CMD} ${HUGO_ARGS}
 
-post-build: cgi-permissions
+post-build: cgi-permissions generate-wkd
+
+generate-wkd: .PHONY
+	${RUBY_CMD} ./tools/generate-wkd.rb ../documentation/static/pgpkeys ./public/.well-known/openpgpkey
 
 cgi-pre-permissions:
 .if exists(./public/cgi)
