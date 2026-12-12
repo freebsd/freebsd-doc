@@ -27,21 +27,73 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
-// FreeBSD light/dark theme persists
-;(function() {
-    const toggle = document.getElementById('theme-switch');
-    if (!toggle) return;
+// FreeBSD light/dark theme override (persisted via localStorage).
+// KEEP IN SYNC with:
+//   - website/themes/beastie/layouts/_partials/site-head.html (inline pre-render theme script)
+//   - website/content/en/cgi/cgi-style-responsive.pl (mirrored pre-render theme script & footer)
+//   - website/themes/beastie/layouts/_partials/site-footer.html (#theme-switch button)
+//   - website/themes/beastie/assets/styles/main.css (:root:has(meta[name="color-scheme"]))
+// Contract: localStorage key 'color-scheme' ('light' | 'dark'; absent = system).
+;(function () {
+  const STORAGE_KEY = 'color-scheme';
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  const button = document.getElementById('theme-switch');
+  if (!meta || !button) return;
 
-    // restore saved state
-    const saved = localStorage.getItem('theme-preference');
-    if (saved === 'dark') {
-    toggle.checked = true;
-    } else if (saved === 'light') {
-    toggle.checked = false;
+  const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function getStored() {
+    try {
+      const value = localStorage.getItem(STORAGE_KEY);
+      return value === 'light' || value === 'dark' ? value : null;
+    } catch (e) {
+      return null;
     }
-    // if state was no saved - use current state (CSS uses prefers-color-scheme)
-    // save state, when theme switched to or from dark
-    toggle.addEventListener('change', function() {
-    localStorage.setItem('theme-preference', this.checked ? 'dark' : 'light');
-    });
+  }
+
+  function applyScheme(stored) {
+    meta.content = stored || 'light dark';
+  }
+
+  function getCurrentScheme() {
+    if (meta.content === 'light' || meta.content === 'dark') {
+      return meta.content;
+    }
+    return darkQuery.matches ? 'dark' : 'light';
+  }
+
+  applyScheme(getStored());
+
+  // Drop the key used by the old checkbox toggle; its meaning was
+  // inverted for dark-OS users, so it cannot be migrated reliably.
+  try {
+    localStorage.removeItem('theme-preference');
+  } catch (e) {}
+
+  button.addEventListener('click', function () {
+    const systemScheme = darkQuery.matches ? 'dark' : 'light';
+    const targetScheme = getCurrentScheme() === 'dark' ? 'light' : 'dark';
+    const nextStored = targetScheme === systemScheme ? null : targetScheme;
+
+    applyScheme(nextStored);
+    try {
+      if (nextStored) {
+        localStorage.setItem(STORAGE_KEY, nextStored);
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    } catch (e) {}
+  });
+
+  window.addEventListener('storage', function (event) {
+    if (event.key === STORAGE_KEY || event.key === null) {
+      applyScheme(getStored());
+    }
+  });
+
+  window.addEventListener('pageshow', function (event) {
+    if (event.persisted) {
+      applyScheme(getStored());
+    }
+  });
 })();

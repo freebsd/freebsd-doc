@@ -287,6 +287,11 @@ sub html_header {
     return short_html_header( $title, $xhtml ) . "\n<h2>$title</h2>\n";
 }
 
+# KEEP IN SYNC with website/themes/beastie/layouts/_partials/site-head.html
+# (inline color-scheme script that restores localStorage key 'color-scheme'
+# before render to avoid a flash of wrong theme, plus un-fingerprinted
+# styles/main.min.css and js/theme-chooser.min.js published by Hugo).
+# Do not re-add canonical or og:url (CGI pages have dynamic URLs).
 sub short_html_header {
     local ( $title, $xhtml ) = @_;
 
@@ -305,6 +310,14 @@ sub short_html_header {
 
   <meta name="theme-color" content="#790000">
   <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const s = localStorage.getItem('color-scheme');
+      if (s === 'light' || s === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = s;
+      }
+    } catch (e) {}
+  </script>
 
   <link rel="icon" href="$hsty_base/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="$hsty_base/images/apple-touch-icon.png">
@@ -325,13 +338,15 @@ sub short_html_header {
   </head>
 
   <body>
-    <input type="checkbox" class="theme-switch" id="theme-switch">
     <div id="page">
 
 $i_topbar
 `;
 }
 
+# KEEP IN SYNC with website/themes/beastie/layouts/_partials/site-footer.html
+# (specifically the #theme-switch button and .theme-icon-* spans used by
+# assets/js/theme-chooser.js and assets/styles/main.css).
 sub html_footer {
     return qq`
   </div>
@@ -343,11 +358,16 @@ sub html_footer {
     <section class="logo-column">
       <img src="$hsty_base/images/beastie-right.svg" width="160" height="250" alt="FreeBSD logo" />
       <div class="theme-container">
-        <label for="theme-switch" class="theme-switch-label">
-          <span class="visually-hidden">Switch color theme</span>
-          <i class="fa fa-moon-o theme-icon theme-icon-dark" aria-hidden="true"></i>
-          <i class="fa fa-sun-o theme-icon theme-icon-light" aria-hidden="true"></i>
-        </label>
+        <button type="button" id="theme-switch" class="theme-switch-button">
+          <span class="theme-icon-dark">
+            <span class="visually-hidden">Switch to dark theme</span>
+            <i class="fa fa-moon-o theme-icon" aria-hidden="true"></i>
+          </span>
+          <span class="theme-icon-light">
+            <span class="visually-hidden">Switch to light theme</span>
+            <i class="fa fa-sun-o theme-icon" aria-hidden="true"></i>
+          </span>
+        </button>
       </div>
       </section>
       <section class="about-column" aria-labelledby="footer-about-title">
