@@ -44,7 +44,7 @@ $i_topbar = qq`
       </label>
     </div>
     <input id="menu-bars" type="checkbox">
-    <nav>
+    <nav aria-label="Primary">
       <ul class="menu">
         <li class="menu-item">
           <input id="header-about-title" type="checkbox">
@@ -242,7 +242,7 @@ $i_topbar = qq`
       </form>
       <details class="i18n">
         <summary class="lang-toggle">
-          <img src="$hsty_base/images/language.png" class="language-image" alt="" />
+          <img src="$hsty_base/images/language.png" class="language-image" width="24" height="24" alt="Choose language" />
         </summary>
         <ul class="lang-dropdown">
           <li>
@@ -269,7 +269,7 @@ $i_topbar = qq`
   </div>
 </header>
 
-<main>
+<main id="main-content">
 <div id="content">
   <!-- disable sidebar for cgi scripts
   <aside id="sidewrap">
@@ -339,6 +339,7 @@ sub short_html_header {
 
   <body>
     <div id="page">
+      <a href="#main-content" class="skip-link">Skip to main content</a>
 
 $i_topbar
 `;
@@ -356,7 +357,7 @@ sub html_footer {
 <footer>
   <div class="footer-container">
     <section class="logo-column">
-      <img src="$hsty_base/images/beastie-right.svg" width="160" height="250" alt="FreeBSD logo" />
+      <img src="$hsty_base/images/beastie-right.svg" width="160" height="250" loading="lazy" alt="FreeBSD logo" />
       <div class="theme-container">
         <button type="button" id="theme-switch" class="theme-switch-button">
           <span class="theme-icon-dark">
