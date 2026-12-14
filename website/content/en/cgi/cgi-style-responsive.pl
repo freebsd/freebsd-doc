@@ -214,32 +214,33 @@ $i_topbar = qq`
       </ul>
     </nav>
     <div class="search-donate-container">
-
-      <form
-        class="search"
-        method="get"
-        id="search-header-form"
-        action="https://duckduckgo.com"
-        name="search-header-form"
-        onsubmit="document.getElementById('words').value+=' site:FreeBSD.org'">
-        <input type="hidden" name="DB" value="en">
-        <input type="hidden" name="ka" value="v">
-        <input type="hidden" name="kt" value="v">
-        <input type="hidden" name="kh" value="1">
-        <input type="hidden" name="kj" value="r2">
-        <input
-          id="words"
-          name="q"
-          type="text"
-          size="20"
-          maxlength="25"
-          onfocus="if( this.value==this.defaultValue ) this.value='';"
-          value=""
-          placeholder="">
-        <button>
-          <i class="fa fa-search" aria-hidden="true"></i>
-        </button>
-      </form>
+      <search>
+        <form
+          class="search"
+          method="get"
+          id="search-header-form"
+          action="https://duckduckgo.com"
+          name="search-header-form">
+          <input type="hidden" name="sites" value="freebsd.org">
+          <input type="hidden" name="DB" value="en">
+          <input type="hidden" name="ka" value="v">
+          <input type="hidden" name="kt" value="v">
+          <input type="hidden" name="kh" value="1">
+          <input type="hidden" name="kj" value="r2">
+          <label for="words" class="visually-hidden">Search</label>
+          <input
+            id="words"
+            name="q"
+            type="search"
+            size="20"
+            maxlength="255"
+            enterkeyhint="search"
+            placeholder="Search">
+          <button type="submit" aria-label="Search">
+            <i class="fa fa-search" aria-hidden="true"></i>
+          </button>
+        </form>
+      </search>
       <details class="i18n">
         <summary class="lang-toggle">
           <img src="$hsty_base/images/language.png" class="language-image" width="24" height="24" alt="Choose language" />
