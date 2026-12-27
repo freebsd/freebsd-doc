@@ -37,7 +37,7 @@ $i_topbar = qq`
   <div class="header-container">
     <div class="logo-menu-bars-container">
       <a href="$hsty_base/" class="logo">
-        <img src="$hsty_base/images/FreeBSD-monochromatic.svg" width="160" height="50" alt="FreeBSD logo">
+        <img src="$hsty_base/images/FreeBSD-monochromatic.svg" width="160" height="50" alt="FreeBSD">
       </a>
       <label class="menu-bars" for="menu-bars">
         <span class="menu-bars-icon" aria-hidden="true"></span>
@@ -243,7 +243,7 @@ $i_topbar = qq`
       </search>
       <details class="i18n">
         <summary class="lang-toggle">
-          <img src="$hsty_base/images/language.png" class="language-image" width="24" height="24" alt="Choose language" />
+          <img src="$hsty_base/images/language.png" class="language-image" width="24" height="24" alt="Choose language">
         </summary>
         <ul class="lang-dropdown">
           <li>
@@ -262,7 +262,7 @@ $i_topbar = qq`
       </details>
       <div class="donate">
           <a href="$hsty_base/donations" class="column-element">
-          <span class="heart">&#x2764;&#xFE0F;</span>
+          <span class="heart" aria-hidden="true">&#x2764;&#xFE0F;</span>
           Donate
         </a>
       </div>
@@ -303,6 +303,7 @@ sub short_html_header {
   <head>
   <meta charset="$hsty_charset">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="$title | FreeBSD.org">
   <meta name="keywords" content="">
   <meta name="copyright" content="1994-2026 The FreeBSD Project">
@@ -357,8 +358,8 @@ sub html_footer {
 
 <footer>
   <div class="footer-container">
-    <section class="logo-column">
-      <img src="$hsty_base/images/beastie-right.svg" width="160" height="250" loading="lazy" alt="FreeBSD logo" />
+    <div class="logo-column">
+      <img src="$hsty_base/images/beastie-right.svg" width="160" height="250" loading="lazy" alt="">
       <div class="theme-container">
         <button type="button" id="theme-switch" class="theme-switch-button">
           <span class="theme-icon-dark">
@@ -371,8 +372,8 @@ sub html_footer {
           </span>
         </button>
       </div>
-      </section>
-      <section class="about-column" aria-labelledby="footer-about-title">
+      </div>
+      <div class="about-column">
         <p class="column-title" id="footer-about-title">About</p>
         <ul class="column-elements-container">
           <li>
@@ -388,14 +389,11 @@ sub html_footer {
             <a href="$hsty_base/where" class="column-element">Get FreeBSD</a>
           </li>
           <li>
-            <a href="$hsty_base/internal/code-of-conduct" class="column-element">Code of Conduct</a>
-          </li>
-          <li>
             <a href="$hsty_base/security" class="column-element">Security Advisories</a>
           </li>
         </ul>
-      </section>
-      <section class="documentation-column" aria-labelledby="footer-documentation-title">
+      </div>
+      <div class="documentation-column">
         <p class="column-title" id="footer-documentation-title">Documentation</p>
         <ul class="column-elements-container">
           <li>
@@ -414,8 +412,8 @@ sub html_footer {
             <a href="https://wiki.freebsd.org/" target="_blank" class="column-element">Wiki</a>
           </li>
         </ul>
-      </section>
-      <section class="community-column" aria-labelledby="footer-community-title">
+      </div>
+      <div class="community-column">
         <p class="column-title" id="footer-community-title">Community</p>
         <ul class="column-elements-container">
           <li>
@@ -434,8 +432,8 @@ sub html_footer {
             <a href="https://bugs.freebsd.org/bugzilla/" target="_blank" class="column-element">Bug Tracker</a>
           </li>
         </ul>
-      </section>
-      <section class="legal-column" aria-labelledby="footer-legal-title">
+      </div>
+      <div class="legal-column">
         <p class="column-title" id="footer-legal-title">Legal</p>
         <ul class="column-elements-container">
           <li>
@@ -450,12 +448,15 @@ sub html_footer {
           <li>
             <a href="$hsty_base/privacy" class="column-element">Privacy Policy</a>
           </li>
+          <li>
+            <a href="$hsty_base/internal/code-of-conduct" class="column-element">Code of Conduct</a>
+          </li>
         </ul>
-      </section>
-      <section class="copyright-column">
+      </div>
+      <div class="copyright-column">
         <p>&copy; 1994-2026 The FreeBSD Project. All rights reserved</p>
         <span>Made with <span class="heart">&#x2764;&#xFE0F;</span> by the FreeBSD Community</span>
-      </section>
+      </div>
   </div>
 </footer>
 
