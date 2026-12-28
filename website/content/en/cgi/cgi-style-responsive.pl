@@ -324,7 +324,6 @@ sub short_html_header {
   <link rel="icon" href="$hsty_base/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="$hsty_base/images/apple-touch-icon.png">
   <link rel="stylesheet" href="$hsty_base/styles/main.min.css">
-  <link rel="stylesheet" href="$hsty_base/css/font-awesome-min.css">
 
   <meta property="og:title" content="$title" >
   <meta property="og:description" content="$title | FreeBSD.org" >
