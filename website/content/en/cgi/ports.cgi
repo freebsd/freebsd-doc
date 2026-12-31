@@ -1,7 +1,7 @@
 #!/usr/local/bin/perl -T
 #
 # SPDX-License-Identifier: BSD-2-Clause
-# Copyright (c) 1996-2026 Wolfram Schneider <wosch@FreeBSD.ORG>
+# Copyright (c) 1996-2027 Wolfram Schneider <wosch@FreeBSD.ORG>
 #
 # Redistribution and use in source and binary forms, with or without
 # modification, are permitted provided that the following conditions
@@ -835,7 +835,7 @@ the <a href="https://lists.FreeBSD.org/subscription/freebsd-ports">$mailtoList</
 
 <h2>Copyright</h2>
 <p>
-Copyright (c) 1996-2026 <a href="https://wolfram.schneider.org">Wolfram Schneider</a> &lt;wosch\@FreeBSD.org&gt;
+Copyright (c) 1996-2027 <a href="https://wolfram.schneider.org">Wolfram Schneider</a> &lt;wosch\@FreeBSD.org&gt;
 </p>
 
 @{[ &footer_links ]}
