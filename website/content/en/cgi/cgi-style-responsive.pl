@@ -306,7 +306,7 @@ sub short_html_header {
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="$title | FreeBSD.org">
   <meta name="keywords" content="">
-  <meta name="copyright" content="1994-2026 The FreeBSD Project">
+  <meta name="copyright" content="1994-2027 The FreeBSD Project">
 
   <title>$title</title>
 
@@ -453,7 +453,7 @@ sub html_footer {
         </ul>
       </div>
       <div class="copyright-column">
-        <p>&copy; 1994-2026 The FreeBSD Project. All rights reserved</p>
+        <p>&copy; 1994-2027 The FreeBSD Project. All rights reserved</p>
         <span>Made with <span class="heart">&#x2764;&#xFE0F;</span> by the FreeBSD Community</span>
       </div>
   </div>
