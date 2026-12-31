@@ -199,7 +199,7 @@ for key in ${keyids} ; do
 	sig_algonum=$( echo $key_info | \
 		awk '$1 == "digest" && $2 == "algo" {sub(",", "", $3); print $3; exit 0}' )
 	IFS="${IFS_save}"
-	case sig_algonum in
+	case ${sig_algonum} in
 		1) sigs="MD5";;
 		2) sigs="SHA1";;
 		3) sigs="RIPEMD160";;
